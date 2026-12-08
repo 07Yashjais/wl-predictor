@@ -154,11 +154,36 @@ describe("pollTrack", () => {
 });
 
 describe("queries", () => {
-  it("dueTracks returns only active tracks whose poll time has come", async () => {
+  it("claimDueTracks claims each due track once, with a lease", async () => {
     const { track } = await service.createTrack("u1", PNR);
-    expect(await service.dueTracks()).toHaveLength(0);
+    expect(await service.claimDueTracks()).toHaveLength(0);
+
     clock = new Date("2026-12-10T10:00:01Z");
-    expect((await service.dueTracks()).map((t) => t.id)).toEqual([track.id]);
+    const claimed = await service.claimDueTracks();
+    expect(claimed.map((t) => t.id)).toEqual([track.id]);
+    expect(claimed[0]!.leaseUntil.toISOString()).toBe("2026-12-10T10:30:01.000Z");
+    // a second scan right after does not claim it again
+    expect(await service.claimDueTracks()).toHaveLength(0);
+
+    // if the poll never completes, it becomes due again after the lease
+    clock = new Date("2026-12-10T10:31:00Z");
+    expect(await service.claimDueTracks()).toHaveLength(1);
+  });
+
+  it("a successful poll replaces the lease with the real schedule", async () => {
+    const { track } = await service.createTrack("u1", PNR);
+    clock = new Date("2026-12-10T10:00:01Z");
+    await service.claimDueTracks();
+    await service.pollTrack(track.id);
+    const row = await prisma.trackedPnr.findUniqueOrThrow({ where: { id: track.id } });
+    expect(row.nextPollAt?.toISOString()).toBe("2026-12-11T10:00:01.000Z");
+  });
+
+  it("stopped tracks are never claimed", async () => {
+    const { track } = await service.createTrack("u1", PNR);
+    await service.stopTrack("u1", track.id);
+    clock = new Date("2026-12-20T00:00:00Z");
+    expect(await service.claimDueTracks()).toHaveLength(0);
   });
 
   it("users only see and stop their own tracks", async () => {

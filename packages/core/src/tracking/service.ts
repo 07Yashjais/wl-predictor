@@ -117,13 +117,35 @@ export class TrackingService {
     return final ? "ended" : "polled";
   }
 
-  async dueTracks(limit = 200) {
-    return this.deps.prisma.trackedPnr.findMany({
-      where: { active: true, nextPollAt: { lte: this.now() } },
-      select: { id: true, nextPollAt: true },
+  /**
+   * Claims tracks that are due and pushes their nextPollAt forward by a lease.
+   * A successful poll then sets the real next time; if the poll job dies, the
+   * track becomes due again once the lease expires. This stops a scan from
+   * queueing the same track twice and stops a failed track from being stuck.
+   * Returns the claimed ids with the lease time (unique per claim, used as job id).
+   */
+  async claimDueTracks(limit = 200, leaseMinutes = 30) {
+    const { prisma } = this.deps;
+    const now = this.now();
+    const due = await prisma.trackedPnr.findMany({
+      where: { active: true, nextPollAt: { lte: now } },
+      select: { id: true },
       orderBy: { nextPollAt: "asc" },
       take: limit,
     });
+    if (due.length === 0) return [];
+
+    const leaseUntil = new Date(now.getTime() + leaseMinutes * 60_000);
+    const claimed: { id: string; leaseUntil: Date }[] = [];
+    for (const { id } of due) {
+      // Conditional update: only one concurrent scanner can win each track.
+      const { count } = await prisma.trackedPnr.updateMany({
+        where: { id, active: true, nextPollAt: { lte: now } },
+        data: { nextPollAt: leaseUntil },
+      });
+      if (count === 1) claimed.push({ id, leaseUntil });
+    }
+    return claimed;
   }
 
   async listTracks(userId: string) {
