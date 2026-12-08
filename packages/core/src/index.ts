@@ -10,3 +10,5 @@ export * from "./pnr-lookup.js";
 export * from "./tracking/schedule.js";
 export * from "./tracking/changes.js";
 export * from "./crypto.js";
+export * from "./tracking/notifier.js";
+export * from "./tracking/service.js";

@@ -41,3 +41,11 @@ export class RedisCache implements Cache {
     }
   }
 }
+
+/** No caching at all (tests, or when every call must hit the provider). */
+export class NullCache implements Cache {
+  async get() {
+    return null;
+  }
+  async set() {}
+}
