@@ -145,6 +145,8 @@ model TrackedPnr {
   id                 String    @id @default(cuid())
   userId             String
   pnrHash            String
+  /// AES-256-GCM encrypted PNR, needed to re-poll. Wiped (null) once tracking ends.
+  pnrEncrypted       String?
   trainNumber        String // not a FK: the reference dataset may not contain every train
   trainName          String?
   fromStation        String?
