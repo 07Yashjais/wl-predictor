@@ -10,13 +10,26 @@ import {
   type ZodTypeProvider,
 } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { MemoryCache, MockPnrProvider, PnrLookup, type Cache, type PnrProvider } from "@wl/core";
+import { prisma as defaultPrisma, type PrismaClient } from "@wl/db";
+import {
+  LogNotifier,
+  MemoryCache,
+  MockPnrProvider,
+  PnrLookup,
+  TrackingService,
+  type Cache,
+  type Notifier,
+  type PnrProvider,
+} from "@wl/core";
 import { pnrRoutes } from "./routes/pnr.js";
 import { predictRoutes } from "./routes/predict.js";
+import { trackRoutes } from "./routes/tracks.js";
 
 export interface AppDeps {
   provider?: PnrProvider;
   cache?: Cache;
+  notifier?: Notifier;
+  prisma?: PrismaClient;
 }
 
 export async function buildApp(deps: AppDeps = {}) {
@@ -39,6 +52,15 @@ export async function buildApp(deps: AppDeps = {}) {
   await app.register(predictRoutes);
   const lookup = new PnrLookup(deps.provider ?? new MockPnrProvider(), deps.cache ?? new MemoryCache());
   await app.register(pnrRoutes, { lookup });
+
+  const prisma = deps.prisma ?? defaultPrisma;
+  const tracking = new TrackingService({
+    prisma,
+    lookup,
+    notifier: deps.notifier ?? new LogNotifier((msg) => app.log.info(msg)),
+    logError: (msg, err) => app.log.error({ err }, msg),
+  });
+  await app.register(trackRoutes, { tracking, prisma });
 
   return app;
 }

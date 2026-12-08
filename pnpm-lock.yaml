@@ -209,6 +209,9 @@ importers:
       '@wl/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@wl/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@wl/predictor':
         specifier: workspace:*
         version: link:../../packages/predictor

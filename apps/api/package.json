@@ -16,6 +16,7 @@
     "@fastify/swagger": "^9.0.0",
     "@fastify/swagger-ui": "^5.0.0",
     "@wl/core": "workspace:*",
+    "@wl/db": "workspace:*",
     "@wl/predictor": "workspace:*",
     "@wl/shared": "workspace:*",
     "dotenv": "^16.4.0",
