@@ -1,0 +1,256 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Enums ----------
+
+enum WlType {
+  GNWL
+  RLWL
+  PQWL
+  TQWL
+  RAC
+}
+
+enum StatusKind {
+  CNF
+  RAC
+  WL
+  OTHER
+}
+
+enum OutcomeResult {
+  CONFIRMED
+  RAC
+  WAITLISTED
+  CANCELLED
+}
+
+enum OutcomeSource {
+  API
+  USER
+}
+
+enum AlertType {
+  ODDS_CHANGED
+  WL_MOVED
+  CONFIRMED
+  MOVED_TO_RAC
+  CHART_PREPARED
+}
+
+enum AlertChannel {
+  TELEGRAM
+  WEB_PUSH
+}
+
+enum PredictionSource {
+  PREDICT
+  PNR_CHECK
+  TRACK
+}
+
+// ---------- Users ----------
+
+model User {
+  id               String   @id @default(cuid())
+  email            String?  @unique
+  telegramId       String?  @unique
+  name             String?
+  language         String   @default("en")
+  notifyTelegram   Boolean  @default(true)
+  notifyPush       Boolean  @default(true)
+  /// Alert when the odds move by at least this many percentage points.
+  alertThreshold   Int      @default(10)
+  quietHoursStart  Int? // hour 0-23 (IST)
+  quietHoursEnd    Int?
+  createdAt        DateTime @default(now())
+
+  tracks            TrackedPnr[]
+  alerts            Alert[]
+  pushSubscriptions PushSubscription[]
+
+  @@map("users")
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+// ---------- Reference data ----------
+
+model Station {
+  code  String @id
+  name  String
+  city  String?
+  state String?
+
+  @@map("stations")
+}
+
+model Train {
+  number          String @id
+  name            String
+  type            String? // Rajdhani, Superfast, Express...
+  originCode      String?
+  destinationCode String?
+
+  classes TrainClass[]
+
+  @@map("trains")
+}
+
+model TrainClass {
+  id          String @id @default(cuid())
+  trainNumber String
+  classCode   String // SL, 3A, ...
+  seats       Int?
+
+  train Train @relation(fields: [trainNumber], references: [number], onDelete: Cascade)
+
+  @@unique([trainNumber, classCode])
+  @@map("train_classes")
+}
+
+model Holiday {
+  id     String   @id @default(cuid())
+  name   String
+  date   DateTime @db.Date
+  region String? // null = national
+  kind   String   @default("festival") // festival | school_holiday
+
+  @@index([date])
+  @@map("holidays")
+}
+
+// ---------- Tracking ----------
+
+/// A ticket a user is tracking. Raw PNRs are never stored, only a salted hash.
+model TrackedPnr {
+  id                 String    @id @default(cuid())
+  userId             String
+  pnrHash            String
+  trainNumber        String // not a FK: the reference dataset may not contain every train
+  trainName          String?
+  fromStation        String?
+  toStation          String?
+  travelDate         DateTime  @db.Date
+  travelClass        String
+  quota              String    @default("GN")
+  wlType             WlType?
+  originalWlPosition Int?
+  currentStatus      String? // raw status string from the provider
+  lastProbability    Float?
+  chartPrepared      Boolean   @default(false)
+  active             Boolean   @default(true)
+  nextPollAt         DateTime?
+  lastPolledAt       DateTime?
+  createdAt          DateTime  @default(now())
+
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  snapshots   PnrSnapshot[]
+  outcome     Outcome?
+  alerts      Alert[]
+  predictions PredictionLog[]
+
+  @@unique([userId, pnrHash])
+  @@index([active, nextPollAt])
+  @@map("tracked_pnrs")
+}
+
+/// One status check of a tracked ticket (the WL history chart + ML training rows).
+model PnrSnapshot {
+  id            String     @id @default(cuid())
+  trackedPnrId  String
+  checkedAt     DateTime   @default(now())
+  rawStatus     String
+  statusKind    StatusKind
+  wlType        WlType?
+  wlPosition    Int?
+  daysToTravel  Int
+  chartPrepared Boolean    @default(false)
+  probability   Float?
+  modelVersion  String?
+
+  trackedPnr TrackedPnr @relation(fields: [trackedPnrId], references: [id], onDelete: Cascade)
+
+  @@index([trackedPnrId, checkedAt])
+  @@map("pnr_snapshots")
+}
+
+/// Final result of a ticket, from the provider or user feedback. The label for ML.
+model Outcome {
+  id           String        @id @default(cuid())
+  trackedPnrId String        @unique
+  result       OutcomeResult
+  source       OutcomeSource
+  finalStatus  String?
+  recordedAt   DateTime      @default(now())
+
+  trackedPnr TrackedPnr @relation(fields: [trackedPnrId], references: [id], onDelete: Cascade)
+
+  @@map("outcomes")
+}
+
+model Alert {
+  id           String       @id @default(cuid())
+  userId       String
+  trackedPnrId String
+  type         AlertType
+  channel      AlertChannel
+  message      String
+  sentAt       DateTime     @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trackedPnr TrackedPnr @relation(fields: [trackedPnrId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sentAt])
+  @@map("alerts")
+}
+
+// ---------- ML bookkeeping ----------
+
+/// Every prediction with its inputs, for evaluation and retraining.
+model PredictionLog {
+  id           String           @id @default(cuid())
+  createdAt    DateTime         @default(now())
+  source       PredictionSource
+  trackedPnrId String?
+  inputs       Json
+  probability  Float
+  rangeLow     Float
+  rangeHigh    Float
+  modelVersion String
+
+  trackedPnr TrackedPnr? @relation(fields: [trackedPnrId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([modelVersion])
+  @@map("predictions_log")
+}
+
+model ModelVersion {
+  id           String   @id @default(cuid())
+  version      String   @unique
+  trainedAt    DateTime @default(now())
+  metrics      Json? // AUC, Brier, calibration bins
+  artifactPath String?
+  active       Boolean  @default(false)
+
+  @@map("model_versions")
+}
