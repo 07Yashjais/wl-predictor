@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+*.log
+
+# secrets: never commit
+.env
+.env.*
+!.env.example
+
+# python / ml
+ml/.venv/
+ml/data/
+__pycache__/
+.ipynb_checkpoints/
+*.onnx
+.env
