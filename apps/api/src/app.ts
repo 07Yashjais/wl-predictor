@@ -10,9 +10,7 @@ import {
   type ZodTypeProvider,
 } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { MemoryCache, type Cache } from "@wl/core";
-import { MockPnrProvider } from "@wl/core";
-import type { PnrProvider } from "@wl/core";
+import { MemoryCache, MockPnrProvider, PnrLookup, type Cache, type PnrProvider } from "@wl/core";
 import { pnrRoutes } from "./routes/pnr.js";
 import { predictRoutes } from "./routes/predict.js";
 
@@ -39,10 +37,8 @@ export async function buildApp(deps: AppDeps = {}) {
   }));
 
   await app.register(predictRoutes);
-  await app.register(pnrRoutes, {
-    provider: deps.provider ?? new MockPnrProvider(),
-    cache: deps.cache ?? new MemoryCache(),
-  });
+  const lookup = new PnrLookup(deps.provider ?? new MockPnrProvider(), deps.cache ?? new MemoryCache());
+  await app.register(pnrRoutes, { lookup });
 
   return app;
 }
