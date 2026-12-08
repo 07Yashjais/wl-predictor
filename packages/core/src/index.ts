@@ -12,3 +12,4 @@ export * from "./tracking/changes.js";
 export * from "./crypto.js";
 export * from "./tracking/notifier.js";
 export * from "./tracking/service.js";
+export * from "./config.js";

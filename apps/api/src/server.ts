@@ -1,16 +1,9 @@
 import "./env.js";
+import { createCacheFromEnv, createProviderFromEnv } from "@wl/core";
 import { buildApp } from "./app.js";
-import { MemoryCache, MockPnrProvider, RapidApiPnrProvider, RedisCache } from "@wl/core";
 
-const useReal = process.env.PNR_PROVIDER === "rapidapi";
-if (useReal && !process.env.RAPIDAPI_KEY) throw new Error("PNR_PROVIDER=rapidapi but RAPIDAPI_KEY is not set");
-
-const provider = useReal
-  ? new RapidApiPnrProvider(process.env.RAPIDAPI_KEY!, process.env.RAPIDAPI_HOST ?? "irctc-indian-railway-pnr-status.p.rapidapi.com")
-  : new MockPnrProvider();
-const cache = process.env.REDIS_URL ? new RedisCache(process.env.REDIS_URL) : new MemoryCache();
-
-const app = await buildApp({ provider, cache });
+const { provider, name } = createProviderFromEnv();
+const app = await buildApp({ provider, cache: createCacheFromEnv() });
 const port = Number(process.env.PORT ?? 4000);
 await app.listen({ port, host: "0.0.0.0" });
-app.log.info(`PNR provider: ${useReal ? "rapidapi" : "mock"}`);
+app.log.info(`PNR provider: ${name}`);
