@@ -3,9 +3,9 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { CLASSES, QUOTAS, type PredictRequest } from "@wl/shared";
 import { predict } from "@wl/predictor";
-import type { Cache } from "../lib/cache.js";
-import { hashPnr } from "../lib/hash.js";
-import type { PnrProvider, PnrStatus } from "../providers/types.js";
+import type { Cache } from "@wl/core";
+import { hashPnr } from "@wl/core";
+import type { PnrProvider, PnrStatus } from "@wl/core";
 
 const CACHE_TTL_SECONDS = 600;
 

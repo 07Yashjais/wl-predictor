@@ -206,6 +206,9 @@ importers:
       '@fastify/swagger-ui':
         specifier: ^5.0.0
         version: 5.2.6
+      '@wl/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@wl/predictor':
         specifier: workspace:*
         version: link:../../packages/predictor
@@ -221,9 +224,6 @@ importers:
       fastify-type-provider-zod:
         specifier: ^4.0.0
         version: 4.0.2(fastify@5.12.8)(zod@3.25.76)
-      ioredis:
-        specifier: ^5.4.0
-        version: 5.11.1
       zod:
         specifier: ^3.24.0
         version: 3.25.76
@@ -234,6 +234,34 @@ importers:
       tsx:
         specifier: ^4.19.0
         version: 4.23.15
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+
+  packages/core:
+    dependencies:
+      '@wl/db':
+        specifier: workspace:*
+        version: link:../db
+      '@wl/predictor':
+        specifier: workspace:*
+        version: link:../predictor
+      '@wl/shared':
+        specifier: workspace:*
+        version: link:../shared
+      ioredis:
+        specifier: ^5.4.0
+        version: 5.11.1
+      zod:
+        specifier: ^3.24.0
+        version: 3.25.76
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
       typescript:
         specifier: ^5.8.0
         version: 5.9.3

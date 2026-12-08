@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PnrNotFoundError, ProviderError } from "../lib/errors.js";
+import { PnrNotFoundError, ProviderError } from "../errors.js";
 import { parseStatus } from "./status-parser.js";
 import type { PnrProvider, PnrStatus } from "./types.js";
 

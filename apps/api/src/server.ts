@@ -1,8 +1,6 @@
 import "dotenv/config";
 import { buildApp } from "./app.js";
-import { RedisCache, MemoryCache } from "./lib/cache.js";
-import { MockPnrProvider } from "./providers/mock.js";
-import { RapidApiPnrProvider } from "./providers/rapidapi.js";
+import { MemoryCache, MockPnrProvider, RapidApiPnrProvider, RedisCache } from "@wl/core";
 
 const useReal = process.env.PNR_PROVIDER === "rapidapi";
 if (useReal && !process.env.RAPIDAPI_KEY) throw new Error("PNR_PROVIDER=rapidapi but RAPIDAPI_KEY is not set");

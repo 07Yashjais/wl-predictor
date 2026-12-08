@@ -1,4 +1,4 @@
-import { PnrNotFoundError } from "../lib/errors.js";
+import { PnrNotFoundError } from "../errors.js";
 import type { PnrProvider, PnrStatus } from "./types.js";
 
 /** Deterministic fake data: the last digit of the PNR picks the scenario. */

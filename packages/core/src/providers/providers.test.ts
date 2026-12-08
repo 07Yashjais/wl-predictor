@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fixture from "./__fixtures__/confirmed.json" with { type: "json" };
 import { normalize, parseJourneyDate } from "./rapidapi.js";
 import { parseStatus } from "./status-parser.js";
-import { PnrNotFoundError, ProviderError } from "../lib/errors.js";
+import { PnrNotFoundError, ProviderError } from "../errors.js";
 
 describe("normalize (real response shape)", () => {
   it("maps a confirmed ticket", () => {

@@ -10,9 +10,9 @@ import {
   type ZodTypeProvider,
 } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { MemoryCache, type Cache } from "./lib/cache.js";
-import { MockPnrProvider } from "./providers/mock.js";
-import type { PnrProvider } from "./providers/types.js";
+import { MemoryCache, type Cache } from "@wl/core";
+import { MockPnrProvider } from "@wl/core";
+import type { PnrProvider } from "@wl/core";
 import { pnrRoutes } from "./routes/pnr.js";
 import { predictRoutes } from "./routes/predict.js";
 

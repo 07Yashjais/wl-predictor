@@ -1,0 +1,21 @@
+{
+  "name": "@wl/core",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@wl/db": "workspace:*",
+    "@wl/predictor": "workspace:*",
+    "@wl/shared": "workspace:*",
+    "ioredis": "^5.4.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": { "@types/node": "^22.0.0", "typescript": "^5.8.0", "vitest": "^3.0.0" }
+}
