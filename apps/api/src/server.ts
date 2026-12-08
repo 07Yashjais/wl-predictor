@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./env.js";
 import { buildApp } from "./app.js";
 import { MemoryCache, MockPnrProvider, RapidApiPnrProvider, RedisCache } from "@wl/core";
 
