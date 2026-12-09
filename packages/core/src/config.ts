@@ -2,7 +2,7 @@ import { MemoryCache, RedisCache, type Cache } from "./cache.js";
 import { MockPnrProvider } from "./providers/mock.js";
 import { RapidApiPnrProvider } from "./providers/rapidapi.js";
 import type { PnrProvider } from "./providers/types.js";
-import { LogNotifier, MultiNotifier, type Notifier } from "./tracking/notifier.js";
+import { LogNotifier, MultiNotifier, type Notifier, type NotifyTarget } from "./tracking/notifier.js";
 import { TelegramNotifier } from "./tracking/telegram.js";
 
 type Env = Record<string, string | undefined>;
@@ -21,7 +21,7 @@ export function createCacheFromEnv(env: Env = process.env): Cache {
 /** Always logs alerts; also delivers them on Telegram when TELEGRAM_BOT_TOKEN is set. */
 export function createNotifierFromEnv(
   log: (msg: string) => void,
-  onError: (err: unknown) => void,
+  onError: (err: unknown, target: NotifyTarget) => void,
   env: Env = process.env,
 ): { notifier: Notifier; channels: string[] } {
   const notifiers: Notifier[] = [new LogNotifier(log)];

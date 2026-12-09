@@ -25,13 +25,13 @@ export class LogNotifier implements Notifier {
 export class MultiNotifier implements Notifier {
   constructor(
     private notifiers: Notifier[],
-    private onError: (err: unknown) => void = (err) => console.error("Notifier failed", err),
+    private onError: (err: unknown, target: NotifyTarget) => void = (err) => console.error("Notifier failed", err),
   ) {}
   async send(target: NotifyTarget, message: string): Promise<Channel[]> {
     const results = await Promise.allSettled(this.notifiers.map((n) => n.send(target, message)));
     return results.flatMap((r) => {
       if (r.status === "fulfilled") return r.value;
-      this.onError(r.reason);
+      this.onError(r.reason, target);
       return [];
     });
   }

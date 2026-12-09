@@ -2,7 +2,9 @@ import "./env.js";
 import { Queue, Worker } from "bullmq";
 import { pino } from "pino";
 import { prisma } from "@wl/db";
-import { createCacheFromEnv, createProviderFromEnv, LogNotifier, PnrLookup, TrackingService } from "@wl/core";
+import {
+  createCacheFromEnv, createNotifierFromEnv, createProviderFromEnv, PnrLookup, TelegramSendError, TrackingService,
+} from "@wl/core";
 import { createProcessor, POLL_JOB, QUEUE_NAME, SCAN_JOB } from "./jobs.js";
 import { redisConnection } from "./redis.js";
 
@@ -13,10 +15,22 @@ if (!process.env.REDIS_URL) throw new Error("REDIS_URL is required for the worke
 const connection = redisConnection(process.env.REDIS_URL);
 
 const { provider, name: providerName } = createProviderFromEnv();
+const { notifier, channels } = createNotifierFromEnv(
+  (msg) => log.info(msg),
+  (err, target) => {
+    // 403 = the user blocked the bot or deleted their account: stop sending them Telegram alerts.
+    if (err instanceof TelegramSendError && err.status === 403) {
+      log.warn({ userId: target.id }, "Telegram blocked by user, turning off Telegram alerts");
+      void prisma.user.update({ where: { id: target.id }, data: { notifyTelegram: false } }).catch(() => {});
+      return;
+    }
+    log.error({ err, userId: target.id }, "alert delivery failed");
+  },
+);
 const tracking = new TrackingService({
   prisma,
   lookup: new PnrLookup(provider, createCacheFromEnv()),
-  notifier: new LogNotifier((msg) => log.info(msg)),
+  notifier,
   logError: (msg, err) => log.error({ err }, msg),
 });
 
@@ -59,7 +73,7 @@ await queue.upsertJobScheduler(
   { every: SCAN_EVERY_MS },
   { name: SCAN_JOB, opts: { removeOnComplete: 50, removeOnFail: 50 } },
 );
-log.info({ provider: providerName, scanEveryMs: SCAN_EVERY_MS }, "worker started");
+log.info({ provider: providerName, alerts: channels, scanEveryMs: SCAN_EVERY_MS }, "worker started");
 
 async function shutdown(signal: string) {
   log.info({ signal }, "shutting down");
