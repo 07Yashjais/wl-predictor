@@ -5,6 +5,11 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+    --color-viz-up: var(--viz-up);
+    --color-viz-down: var(--viz-down);
+    --color-status-good: var(--status-good);
+    --color-status-warning: var(--status-warning);
+    --color-status-critical: var(--status-critical);
     --font-heading: var(--font-sans);
     --font-sans: var(--font-sans);
     --color-sidebar-ring: var(--sidebar-ring);
@@ -80,6 +85,12 @@
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.708 0 0);
+  /* Data viz: validated diverging pair (raises / lowers the chance) and fixed status colours. */
+  --viz-up: #257de0;
+  --viz-down: #d9413e;
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-critical: #dc3c3d;
 }
 
 .dark {
@@ -114,6 +125,8 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+  --viz-up: #338ced;
+  --viz-down: #e5534b;
 }
 
 @layer base {
