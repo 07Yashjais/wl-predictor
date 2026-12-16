@@ -3,7 +3,7 @@ import type { PredictResponse } from "@/lib/api";
 import { pct, verdict, type Verdict } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const TONE_ICON: Record<Verdict["tone"], React.ReactNode> = {
+export const TONE_ICON: Record<Verdict["tone"], React.ReactNode> = {
   good: <CircleCheckIcon className="size-4 text-status-good" aria-hidden />,
   warning: <CircleAlertIcon className="size-4 text-status-warning" aria-hidden />,
   critical: <CircleXIcon className="size-4 text-status-critical" aria-hidden />,
