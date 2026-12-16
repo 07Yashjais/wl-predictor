@@ -1,4 +1,5 @@
 import Fastify from "fastify";
+import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import swagger from "@fastify/swagger";
@@ -23,13 +24,22 @@ import {
 } from "@wl/core";
 import { pnrRoutes } from "./routes/pnr.js";
 import { predictRoutes } from "./routes/predict.js";
+import { authRoutes } from "./routes/auth.js";
 import { trackRoutes } from "./routes/tracks.js";
+import type { GoogleConfig } from "./google.js";
 
 export interface AppDeps {
   provider?: PnrProvider;
   cache?: Cache;
   notifier?: Notifier;
   prisma?: PrismaClient;
+  /** Google login settings; null (the default) disables it. server.ts reads them from the environment. */
+  google?: GoogleConfig | null;
+  /** Where users land after login. */
+  publicUrl?: string;
+  /** Overrides fetch for the Google token exchange (tests). */
+  fetchFn?: typeof fetch;
+  cookieSecret?: string;
 }
 
 export async function buildApp(deps: AppDeps = {}) {
@@ -37,6 +47,9 @@ export async function buildApp(deps: AppDeps = {}) {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
+  const cookieSecret = deps.cookieSecret ?? process.env.SESSION_SECRET ?? (process.env.NODE_ENV === "production" ? "" : "dev-only-cookie-secret");
+  if (!cookieSecret) throw new Error("SESSION_SECRET must be set in production");
+  await app.register(cookie, { secret: cookieSecret });
   await app.register(cors);
   await app.register(rateLimit, { max: 100, timeWindow: "1 minute" });
   await app.register(swagger, {
@@ -59,6 +72,12 @@ export async function buildApp(deps: AppDeps = {}) {
     lookup,
     notifier: deps.notifier ?? new LogNotifier((msg) => app.log.info(msg)),
     logError: (msg, err) => app.log.error({ err }, msg),
+  });
+  await app.register(authRoutes, {
+    prisma,
+    google: deps.google ?? null,
+    publicUrl: deps.publicUrl ?? "http://localhost:3010",
+    fetchFn: deps.fetchFn,
   });
   await app.register(trackRoutes, { tracking, prisma });
 
