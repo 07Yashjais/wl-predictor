@@ -84,6 +84,9 @@ export async function authRoutes(app: FastifyInstance, opts: AuthOptions) {
     },
   );
 
+  // Lets the web app show the login button only when it will actually work.
+  r.get("/auth/providers", async () => ({ google: !!google }));
+
   r.get("/auth/me", async (req) => {
     const token = req.cookies[SESSION_COOKIE];
     const user = token ? await userFromSession(prisma, token) : null;

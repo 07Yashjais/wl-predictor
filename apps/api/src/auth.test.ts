@@ -94,6 +94,11 @@ describe("login flow", () => {
     expect((await app.inject({ method: "GET", url: "/auth/google" })).statusCode).toBe(503);
   });
 
+  it("reports whether Google login is available", async () => {
+    expect((await (await appWith()).inject({ method: "GET", url: "/auth/providers" })).json()).toEqual({ google: true });
+    expect((await (await appWith(undefined, null)).inject({ method: "GET", url: "/auth/providers" })).json()).toEqual({ google: false });
+  });
+
   it("redirects to Google and sets a signed, http-only state cookie", async () => {
     const { res, url } = await startLogin(await appWith());
     expect(res.statusCode).toBe(302);
