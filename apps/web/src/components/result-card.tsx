@@ -1,0 +1,104 @@
+import { CircleAlertIcon, CircleCheckIcon, CircleXIcon } from "lucide-react";
+import type { PredictResponse } from "@/lib/api";
+import { pct, verdict, type Verdict } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+const TONE_ICON: Record<Verdict["tone"], React.ReactNode> = {
+  good: <CircleCheckIcon className="size-4 text-status-good" aria-hidden />,
+  warning: <CircleAlertIcon className="size-4 text-status-warning" aria-hidden />,
+  critical: <CircleXIcon className="size-4 text-status-critical" aria-hidden />,
+};
+
+/** The chance as one big number, a plain-language verdict, the likely range, and what drives it. */
+export function PredictionResult({ prediction, title }: { prediction: PredictResponse; title?: string }) {
+  const { probability, range, reasons } = prediction;
+  const v = verdict(probability);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        {title && <p className="mb-1 text-sm font-medium text-muted-foreground">{title}</p>}
+        <p className="text-6xl font-semibold tracking-tight">{pct(probability)}</p>
+        <p className="text-sm text-muted-foreground">chance of confirmation</p>
+      </div>
+
+      <div className="space-y-1">
+        <p className="flex items-center gap-1.5 text-sm font-medium">
+          {TONE_ICON[v.tone]}
+          {v.label}
+        </p>
+        <p className="text-sm text-muted-foreground">{v.hint}</p>
+      </div>
+
+      <RangeMeter probability={probability} range={range} />
+      {reasons.length > 0 && <Reasons reasons={reasons} />}
+
+      <p className="text-xs text-muted-foreground">
+        An estimate from past patterns, not a guarantee. Model {prediction.modelVersion}.
+      </p>
+    </div>
+  );
+}
+
+function RangeMeter({ probability, range: [lo, hi] }: { probability: number; range: [number, number] }) {
+  return (
+    <div className="space-y-1.5">
+      <div
+        className="relative h-2 rounded-full bg-viz-up/15"
+        role="img"
+        aria-label={`Likely between ${pct(lo)} and ${pct(hi)}, best estimate ${pct(probability)}`}
+      >
+        <div
+          className="absolute inset-y-0 rounded-full bg-viz-up/40"
+          style={{ left: `${lo * 100}%`, width: `${(hi - lo) * 100}%` }}
+        />
+        <div
+          className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-viz-up"
+          style={{ left: `${probability * 100}%` }}
+        />
+      </div>
+      <div className="flex justify-between text-xs text-muted-foreground">
+        <span>0%</span>
+        <span>
+          Likely between {pct(lo)} and {pct(hi)}
+        </span>
+        <span>100%</span>
+      </div>
+    </div>
+  );
+}
+
+function Reasons({ reasons }: { reasons: PredictResponse["reasons"] }) {
+  const max = Math.max(...reasons.map((r) => Math.abs(r.impact)), 1);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm font-medium">What&apos;s affecting your chance</p>
+      <ul className="space-y-3">
+        {reasons.map((r) => {
+          const up = r.impact > 0;
+          const width = `${(Math.abs(r.impact) / max) * 50}%`;
+          const value = `${up ? "+" : "−"}${Math.round(Math.abs(r.impact))} pts`;
+          return (
+            <li key={r.label} className="space-y-1">
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <span>{r.label}</span>
+                <span className="shrink-0 text-muted-foreground">
+                  {value} <span className="sr-only">{up ? "raises" : "lowers"} your chance</span>
+                </span>
+              </div>
+              {/* Diverging bar: lowers to the left of the centre line, raises to the right. */}
+              <div className="relative h-2" aria-hidden>
+                <div className="absolute inset-y-[-2px] left-1/2 w-px bg-border" />
+                <div
+                  className={cn("absolute inset-y-0", up ? "left-1/2 rounded-r-sm bg-viz-up" : "right-1/2 rounded-l-sm bg-viz-down")}
+                  style={{ width }}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-xs text-muted-foreground">Points show how much each factor moves your chance up or down.</p>
+    </div>
+  );
+}
