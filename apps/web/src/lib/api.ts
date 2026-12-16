@@ -64,3 +64,29 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 
 export const checkPnr = (pnr: string) => post<PnrCheckResponse>("/pnr/check", { pnr });
 export const predictManual = (req: PredictRequest) => post<PredictResponse>("/predict", req);
+
+export interface Me {
+  id: string;
+  email: string | null;
+  name: string | null;
+  telegramLinked: boolean;
+}
+
+/** The logged-in user, or null when not logged in. Never throws for "not logged in". */
+export async function getMe(): Promise<Me | null> {
+  const res = await fetch("/api/auth/me", { credentials: "same-origin" }).catch(() => null);
+  if (!res || res.status === 401) return null;
+  if (!res.ok) return null;
+  return (await res.json()) as Me;
+}
+
+export async function logout(): Promise<void> {
+  await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+}
+
+/** Whether the server has Google login configured. Defaults to false if the server can't be reached. */
+export async function googleEnabled(): Promise<boolean> {
+  const res = await fetch("/api/auth/providers").catch(() => null);
+  if (!res?.ok) return false;
+  return ((await res.json()) as { google?: boolean }).google === true;
+}
