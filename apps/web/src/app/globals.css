@@ -87,6 +87,7 @@
     --sidebar-ring: oklch(0.708 0 0);
   /* Data viz: validated diverging pair (raises / lowers the chance) and fixed status colours. */
   --viz-up: #257de0;
+  --series-1: #257de0; /* categorical slot 1: single-series charts */
   --viz-down: #d9413e;
   --status-good: #0aac23;
   --status-warning: #fbb315;
@@ -126,6 +127,7 @@
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
   --viz-up: #338ced;
+  --series-1: #338ced;
   --viz-down: #e5534b;
 }
 
