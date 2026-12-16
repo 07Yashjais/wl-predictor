@@ -36,33 +36,47 @@ export class ApiError extends Error {
 }
 
 const FRIENDLY: Record<number, string> = {
-  404: "We couldn't find that PNR. Very old PNRs are removed, and new ones can take a few minutes to appear.",
   429: "Too many requests. Please wait a minute and try again.",
   502: "The PNR service isn't responding right now. Please try again in a few minutes.",
 };
+/** For calls that look up a PNR: a 404 means the PNR, not a page. */
+const PNR_FRIENDLY: Record<number, string> = {
+  ...FRIENDLY,
+  404: "We couldn't find that PNR. Very old PNRs are removed, and new ones can take a few minutes to appear.",
+};
 
-// Same-origin: Next.js forwards /api/* to the Fastify API (see next.config.ts).
-async function post<T>(path: string, body: unknown): Promise<T> {
+// Same-origin: Next.js forwards /api/* to the Fastify API (see next.config.ts), so the login cookie is sent.
+async function request<T>(
+  method: "GET" | "POST" | "DELETE",
+  path: string,
+  body?: unknown,
+  friendly: Record<number, string> = FRIENDLY,
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
+      method,
+      credentials: "same-origin",
+      headers: body === undefined ? undefined : { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new ApiError("Can't reach the server. Check your connection and try again.", 0);
   }
+  if (res.status === 204) return undefined as T;
   if (res.ok) return (await res.json()) as T;
 
   const data = (await res.json().catch(() => ({}))) as { message?: string };
   const message =
-    FRIENDLY[res.status] ??
+    friendly[res.status] ??
     (res.status < 500 && data.message ? data.message : "Something went wrong on our side. Please try again.");
   throw new ApiError(message, res.status);
 }
 
-export const checkPnr = (pnr: string) => post<PnrCheckResponse>("/pnr/check", { pnr });
+const post = <T,>(path: string, body: unknown, friendly?: Record<number, string>) =>
+  request<T>("POST", path, body, friendly);
+
+export const checkPnr = (pnr: string) => post<PnrCheckResponse>("/pnr/check", { pnr }, PNR_FRIENDLY);
 export const predictManual = (req: PredictRequest) => post<PredictResponse>("/predict", req);
 
 export interface Me {
@@ -90,3 +104,43 @@ export async function googleEnabled(): Promise<boolean> {
   if (!res?.ok) return false;
   return ((await res.json()) as { google?: boolean }).google === true;
 }
+
+export type StatusKind = "CNF" | "RAC" | "WL" | "OTHER";
+
+/** A tracked ticket, as GET /tracks returns it. Dates are ISO strings. */
+export interface Track {
+  id: string;
+  trainNumber: string;
+  trainName: string;
+  fromStation: string;
+  toStation: string;
+  travelDate: string;
+  travelClass: string;
+  quota: string;
+  wlType: string | null;
+  originalWlPosition: number | null;
+  currentStatus: string | null;
+  lastProbability: number | null;
+  chartPrepared: boolean;
+  active: boolean;
+  nextPollAt: string | null;
+  lastPolledAt: string | null;
+  createdAt: string;
+}
+
+/** One check of a tracked ticket. */
+export interface Snapshot {
+  checkedAt: string;
+  statusKind: StatusKind;
+  wlType: string | null;
+  wlPosition: number | null;
+  probability: number | null;
+  chartPrepared: boolean;
+  daysToTravel: number;
+}
+
+export const listTracks = () => request<Track[]>("GET", "/tracks");
+export const trackHistory = (id: string) =>
+  request<{ track: Track; snapshots: Snapshot[] }>("GET", `/tracks/${encodeURIComponent(id)}/history`);
+export const startTrack = (pnr: string) => post<Track>("/tracks", { pnr }, PNR_FRIENDLY);
+export const stopTrack = (id: string) => request<void>("DELETE", `/tracks/${encodeURIComponent(id)}`);
