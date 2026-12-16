@@ -61,6 +61,8 @@ model User {
   id               String   @id @default(cuid())
   email            String?  @unique
   telegramId       String?  @unique
+  /// Google account id ("sub" claim): stable even if the user changes their email.
+  googleSub        String?  @unique
   name             String?
   language         String   @default("en")
   notifyTelegram   Boolean  @default(true)
@@ -74,6 +76,7 @@ model User {
   tracks            TrackedPnr[]
   alerts            Alert[]
   pushSubscriptions PushSubscription[]
+  sessions          Session[]
 
   @@map("users")
 }
@@ -255,4 +258,18 @@ model ModelVersion {
   active       Boolean  @default(false)
 
   @@map("model_versions")
+}
+
+/// A logged-in browser. Only a hash of the cookie token is stored, so a database leak can't be used to log in.
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
 }
