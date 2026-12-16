@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LogOutIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { LogOutIcon, TicketIcon } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { getMe, googleEnabled, logout, type Me } from "@/lib/api";
 
 const LOGIN_MESSAGES: Record<string, string> = {
@@ -18,6 +20,21 @@ function GoogleMark() {
       <path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z" />
       <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
     </svg>
+  );
+}
+
+/** A normal link, not fetch: the browser has to follow the redirect to Google. */
+export function GoogleLoginLink({ className }: { className?: string }) {
+  return (
+    <a
+      href="/api/auth/google"
+      className={cn(
+        "inline-flex h-9 items-center justify-center gap-2 rounded-lg border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted",
+        className,
+      )}
+    >
+      <GoogleMark /> Continue with Google
+    </a>
   );
 }
 
@@ -50,29 +67,35 @@ export function AuthBar() {
   async function onLogout() {
     await logout().catch(() => {});
     setMe(null);
+    // Pages other than home show your own data, so leave them.
+    if (window.location.pathname !== "/") window.location.assign("/");
   }
 
   return (
     <>
-      <div className="flex min-h-9 items-center justify-end gap-3">
-        {me === undefined ? null : me ? (
-          <>
-            <span className="max-w-44 truncate text-sm text-muted-foreground" title={me.email ?? undefined}>
-              {me.name ?? me.email}
-            </span>
-            <Button variant="outline" size="sm" onClick={onLogout}>
-              <LogOutIcon /> Log out
-            </Button>
-          </>
-        ) : canLogin ? (
-          // A normal link, not fetch: the browser has to follow the redirect to Google.
-          <a
-            href="/api/auth/google"
-            className="inline-flex h-9 items-center gap-2 rounded-lg border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted"
-          >
-            <GoogleMark /> Continue with Google
-          </a>
-        ) : null}
+      <div className="flex min-h-9 items-center justify-between gap-3">
+        <Link href="/" className="text-sm font-semibold tracking-tight">
+          WL Predictor
+        </Link>
+        <div className="flex items-center gap-3">
+          {me && (
+            <Link href="/trips" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+              <TicketIcon /> My trips
+            </Link>
+          )}
+          {me === undefined ? null : me ? (
+            <>
+              <span className="hidden max-w-44 truncate text-sm text-muted-foreground sm:inline" title={me.email ?? undefined}>
+                {me.name ?? me.email}
+              </span>
+              <Button variant="outline" size="sm" onClick={onLogout}>
+                <LogOutIcon /> Log out
+              </Button>
+            </>
+          ) : canLogin ? (
+            <GoogleLoginLink />
+          ) : null}
+        </div>
       </div>
       {notice && (
         <p role="status" className="mt-2 rounded-lg border bg-muted/50 p-3 text-sm">
