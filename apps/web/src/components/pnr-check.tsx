@@ -1,21 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { BellIcon, LoaderCircleIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { BellIcon, CircleCheckIcon, LoaderCircleIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ApiError, checkPnr, type PnrCheckResponse } from "@/lib/api";
+import { ApiError, checkPnr, getMe, googleEnabled, startTrack, type PnrCheckResponse } from "@/lib/api";
 import { formatDate, pct } from "@/lib/format";
 import { TELEGRAM_URL } from "@/lib/site";
+import { GoogleLoginLink } from "./auth-bar";
 import { PredictionResult } from "./result-card";
 
 export function PnrCheck() {
   const [pnr, setPnr] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<PnrCheckResponse | null>(null);
+  const [result, setResult] = useState<{ pnr: string; data: PnrCheckResponse } | null>(null);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -24,7 +26,7 @@ export function PnrCheck() {
     setError(null);
     setResult(null);
     try {
-      setResult(await checkPnr(pnr));
+      setResult({ pnr, data: await checkPnr(pnr) });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -64,12 +66,12 @@ export function PnrCheck() {
         </p>
       )}
 
-      {result && <PnrResult data={result} />}
+      {result && <PnrResult key={result.pnr} pnr={result.pnr} data={result.data} />}
     </div>
   );
 }
 
-function PnrResult({ data }: { data: PnrCheckResponse }) {
+function PnrResult({ pnr, data }: { pnr: string; data: PnrCheckResponse }) {
   const { journey: j, passengers } = data;
   // A ticket moves as one: explain the first waitlisted (or RAC) passenger, like the tracker does.
   const lead = passengers.find((p) => p.status.kind === "WL") ?? passengers.find((p) => p.prediction);
@@ -103,12 +105,98 @@ function PnrResult({ data }: { data: PnrCheckResponse }) {
         {allConfirmed && <p className="text-sm">All passengers are confirmed. Have a good journey!</p>}
         {lead?.prediction && <PredictionResult prediction={lead.prediction} title={`Passenger ${lead.serial} · ${lead.currentStatus}`} />}
 
-        {!allConfirmed && !j.chartPrepared && (
-          <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", className: "h-10 w-full" })}>
-            <BellIcon /> Get alerts on Telegram when this changes
-          </a>
-        )}
+        {!allConfirmed && !j.chartPrepared && <TrackActions pnr={pnr} />}
       </CardContent>
     </Card>
+  );
+}
+
+type TrackState =
+  | { kind: "checking" }
+  | { kind: "logged-out"; canLogin: boolean }
+  | { kind: "idle" }
+  | { kind: "saving" }
+  | { kind: "tracked" }
+  | { kind: "error"; message: string };
+
+/** Track on the website when logged in; otherwise offer login, with Telegram as the alternative. */
+function TrackActions({ pnr }: { pnr: string }) {
+  const [state, setState] = useState<TrackState>({ kind: "checking" });
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const me = await getMe();
+      const next: TrackState = me ? { kind: "idle" } : { kind: "logged-out", canLogin: await googleEnabled() };
+      if (!cancelled) setState(next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function onTrack() {
+    setState({ kind: "saving" });
+    try {
+      await startTrack(pnr);
+      setState({ kind: "tracked" });
+    } catch (err) {
+      setState({ kind: "error", message: err instanceof ApiError ? err.message : "Something went wrong. Please try again." });
+    }
+  }
+
+  const telegram = (
+    <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", className: "h-10 w-full" })}>
+      <BellIcon /> Get alerts on Telegram when this changes
+    </a>
+  );
+
+  if (state.kind === "checking") return telegram;
+
+  if (state.kind === "logged-out")
+    return (
+      <div className="space-y-2">
+        {state.canLogin && (
+          <>
+            <GoogleLoginLink className="h-10 w-full" />
+            <p className="text-center text-xs text-muted-foreground">
+              Log in to track this ticket here and see how the waitlist moves. Then check the PNR again.
+            </p>
+          </>
+        )}
+        {telegram}
+      </div>
+    );
+
+  if (state.kind === "tracked")
+    return (
+      <div role="status" className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+        <span className="flex items-center gap-2">
+          <CircleCheckIcon className="size-4 text-status-good" aria-hidden /> Tracking started. We&apos;ll keep checking it.
+        </span>
+        <Link href="/trips" className={buttonVariants({ variant: "outline", size: "sm" })}>
+          My trips
+        </Link>
+      </div>
+    );
+
+  return (
+    <div className="space-y-2">
+      <Button className="h-10 w-full" onClick={onTrack} disabled={state.kind === "saving"}>
+        {state.kind === "saving" ? <LoaderCircleIcon className="animate-spin" aria-hidden /> : <BellIcon />} Track this ticket
+      </Button>
+      {state.kind === "error" && (
+        <p role="alert" className="text-sm text-destructive">
+          {state.message}
+        </p>
+      )}
+      <p className="text-center text-xs text-muted-foreground">
+        Changes show up in My trips. For alerts on your phone, also track it in the{" "}
+        <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+          Telegram bot
+        </a>
+        .
+      </p>
+    </div>
   );
 }
