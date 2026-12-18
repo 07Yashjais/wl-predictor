@@ -27,6 +27,7 @@ import { pnrRoutes } from "./routes/pnr.js";
 import { predictRoutes } from "./routes/predict.js";
 import { authRoutes } from "./routes/auth.js";
 import { trackRoutes } from "./routes/tracks.js";
+import { telegramRoutes } from "./routes/telegram.js";
 import type { GoogleConfig } from "./google.js";
 
 export interface AppDeps {
@@ -41,6 +42,8 @@ export interface AppDeps {
   /** Overrides fetch for the Google token exchange (tests). */
   fetchFn?: typeof fetch;
   cookieSecret?: string;
+  /** Username of the Telegram bot (without @), used to build account-linking URLs. */
+  telegramBotUsername?: string;
 }
 
 export async function buildApp(deps: AppDeps = {}) {
@@ -81,7 +84,9 @@ export async function buildApp(deps: AppDeps = {}) {
     google: deps.google ?? null,
     publicUrl: deps.publicUrl ?? "http://localhost:3010",
     fetchFn: deps.fetchFn,
+    telegramBotUsername: deps.telegramBotUsername,
   });
+  await app.register(telegramRoutes, { prisma, botUsername: deps.telegramBotUsername });
   await app.register(trackRoutes, { tracking, prisma });
 
   return app;

@@ -15,6 +15,8 @@ export interface AuthOptions {
   /** Where users land after login, e.g. http://localhost:3010 */
   publicUrl: string;
   fetchFn?: typeof fetch;
+  /** Set when the Telegram bot's username is known, i.e. account linking can work. */
+  telegramBotUsername?: string;
 }
 
 const sameValue = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -85,7 +87,7 @@ export async function authRoutes(app: FastifyInstance, opts: AuthOptions) {
   );
 
   // Lets the web app show the login button only when it will actually work.
-  r.get("/auth/providers", async () => ({ google: !!google }));
+  r.get("/auth/providers", async () => ({ google: !!google, telegram: !!opts.telegramBotUsername }));
 
   r.get("/auth/me", async (req) => {
     const token = req.cookies[SESSION_COOKIE];

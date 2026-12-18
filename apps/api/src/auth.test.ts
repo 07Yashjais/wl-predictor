@@ -95,8 +95,8 @@ describe("login flow", () => {
   });
 
   it("reports whether Google login is available", async () => {
-    expect((await (await appWith()).inject({ method: "GET", url: "/auth/providers" })).json()).toEqual({ google: true });
-    expect((await (await appWith(undefined, null)).inject({ method: "GET", url: "/auth/providers" })).json()).toEqual({ google: false });
+    expect((await (await appWith()).inject({ method: "GET", url: "/auth/providers" })).json()).toEqual({ google: true, telegram: false });
+    expect((await (await appWith(undefined, null)).inject({ method: "GET", url: "/auth/providers" })).json()).toEqual({ google: false, telegram: false });
   });
 
   it("redirects to Google and sets a signed, http-only state cookie", async () => {
