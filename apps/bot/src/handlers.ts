@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@wl/db";
-import { HttpError, PnrNotFoundError, PredictionLogger, predictionInput, ProviderError, type PnrLookup, type TrackingService } from "@wl/core";
+import { HttpError, PnrNotFoundError, PredictionLogger, predictionInput, ProviderError, redeemTelegramLinkToken, type PnrLookup, type TrackingService } from "@wl/core";
 import { predict } from "@wl/predictor";
 import { formatDate, formatPnrReply, formatTrackList, journeyLine, pct, trainLabel } from "./format.js";
 
@@ -52,6 +52,20 @@ export class BotHandlers {
         "/help shows all commands.",
       ].join("\n"),
     };
+  }
+
+  /** Completes the "Connect Telegram" flow started on the website (t.me/<bot>?start=link_<token>). */
+  async link(telegramId: string, token: string): Promise<Reply> {
+    try {
+      const result = await redeemTelegramLinkToken(this.deps.prisma, token, telegramId);
+      if (result.status === "already-linked") return { text: "This Telegram chat is already linked to your website account. ✅" };
+      const moved = result.movedTracks > 0 ? `\n\n${result.movedTracks} ticket(s) you were tracking here now also show in My trips on the website.` : "";
+      return {
+        text: `✅ Telegram is now linked to your website account.\n\nAlerts for tickets you track on the website will arrive here. Send /alerts off any time to pause them.${moved}`,
+      };
+    } catch (err) {
+      return { text: this.errorText(err) };
+    }
   }
 
   async checkPnr(pnr: string): Promise<Reply> {

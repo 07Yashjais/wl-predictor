@@ -14,6 +14,7 @@ function setup(lookupsPerMinute = 5) {
     myTracks: vi.fn(async () => ({ text: "list" })),
     stop: vi.fn(async () => ({ text: "stopped" })),
     start: vi.fn(async () => ({ text: "hi" })),
+    link: vi.fn(async () => ({ text: "linked" })),
     setAlerts: vi.fn(async () => ({ text: "ok" })),
     blocked: vi.fn(async () => {}),
   };
@@ -42,6 +43,17 @@ function message(text: string, chatType: "private" | "group" = "private"): Updat
 }
 
 describe("bot wiring", () => {
+  it("routes /start link_<token> to account linking, and a plain /start to the welcome", async () => {
+    const { bot, handlers, sent } = setup();
+    await bot.handleUpdate(message("/start link_abc-DEF_123"));
+    expect(handlers.link).toHaveBeenCalledWith("42", "abc-DEF_123");
+    expect(handlers.start).not.toHaveBeenCalled();
+    expect(sent()[0].text).toBe("linked");
+
+    await bot.handleUpdate(message("/start"));
+    expect(handlers.start).toHaveBeenCalledWith("42");
+  });
+
   it("answers a PNR with the odds and a Track button", async () => {
     const { bot, handlers, sent } = setup();
     await bot.handleUpdate(message(`pnr ${PNR}`));

@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@wl/db";
 import {
-  LogNotifier, NullCache, PnrLookup, PnrNotFoundError, ProviderError, TrackingService,
+  createTelegramLinkToken, LogNotifier, NullCache, PnrLookup, PnrNotFoundError, ProviderError, TrackingService,
   type PnrProvider, type PnrStatus,
 } from "@wl/core";
 import { BotHandlers } from "./handlers.js";
@@ -98,6 +98,22 @@ describe("BotHandlers", () => {
   it("shows the tracking service's reason when a ticket can't be tracked", async () => {
     provider.status.passengers = [{ serial: 1, rawCurrentStatus: "CNF/B1/12", status: { kind: "CNF" } }];
     expect((await h.track(TG, PNR)).text).toContain("already confirmed");
+  });
+
+  it("/start link_<token> links the chat to a website account and keeps tickets tracked from the bot", async () => {
+    await h.track(TG, PNR); // tracked from the bot first, under a bot-only account
+    await prisma.user.create({ data: { id: "web", email: "asha@example.com", googleSub: "g1" } });
+    const { token } = await createTelegramLinkToken(prisma, "web");
+
+    const reply = await h.link(TG, token);
+    expect(reply.text).toContain("Telegram is now linked");
+    expect(reply.text).toContain("1 ticket(s)");
+    expect(await prisma.user.findUnique({ where: { telegramId: TG } })).toMatchObject({ id: "web" });
+    expect(await prisma.user.count()).toBe(1);
+    expect((await h.myTracks(TG)).text).toContain("12301 HOWRAH RAJDHANI");
+
+    expect((await h.link(TG, token)).text).toContain("expired"); // single use
+    expect((await h.link(TG, "garbage")).text).toContain("expired");
   });
 
   it("/alerts toggles Telegram delivery, and blocking the bot turns it off", async () => {

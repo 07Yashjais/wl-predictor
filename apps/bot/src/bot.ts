@@ -1,4 +1,5 @@
 import { Bot, GrammyError, InlineKeyboard, type Context } from "grammy";
+import { LINK_PREFIX } from "@wl/core";
 import { HELP } from "./format.js";
 import { PNR_RE, type BotHandlers, type Reply } from "./handlers.js";
 import { RateLimiter } from "./rate-limit.js";
@@ -25,7 +26,11 @@ export function createBot(token: string, handlers: BotHandlers, opts: BotOptions
       reply_markup: reply.trackPnr ? new InlineKeyboard().text("🔔 Track this ticket", `track:${reply.trackPnr}`) : undefined,
     });
 
-  pm.command("start", async (ctx) => send(ctx, await handlers.start(uid(ctx))));
+  pm.command("start", async (ctx) => {
+    // Deep link from the website's "Connect Telegram" button: /start link_<token>
+    if (ctx.match.startsWith(LINK_PREFIX)) return send(ctx, await handlers.link(uid(ctx), ctx.match.slice(LINK_PREFIX.length)));
+    return send(ctx, await handlers.start(uid(ctx)));
+  });
   pm.command("help", (ctx) => ctx.reply(HELP));
   pm.command("mytracks", async (ctx) => send(ctx, await handlers.myTracks(uid(ctx))));
   pm.command("stop", async (ctx) => send(ctx, await handlers.stop(uid(ctx), ctx.match)));
