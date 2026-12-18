@@ -14,4 +14,5 @@ export * from "./tracking/notifier.js";
 export * from "./tracking/telegram.js";
 export * from "./tracking/service.js";
 export * from "./prediction-log.js";
+export * from "./telegram-link.js";
 export * from "./config.js";
