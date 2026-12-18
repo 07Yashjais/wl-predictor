@@ -16,13 +16,15 @@ const logError = (msg: string, err: unknown) => log.error({ err }, msg);
 // The first snapshot of a new track never produces alerts, so a log notifier is enough here;
 // change alerts are sent by the worker.
 const tracking = new TrackingService({ prisma, lookup, notifier: new LogNotifier((m) => log.info(m)), logError });
-const bot = createBot(token, new BotHandlers({ prisma, lookup, tracking, logError }), { logError });
+const handlers = new BotHandlers({ prisma, lookup, tracking, logError });
+const bot = createBot(token, handlers, { logError });
 
 await bot.api.setMyCommands(COMMANDS);
 
 async function shutdown(signal: string) {
   log.info({ signal }, "shutting down");
   await bot.stop();
+  await handlers.idle(); // finish background prediction-log writes
   await prisma.$disconnect();
   process.exit(0);
 }

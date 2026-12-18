@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@wl/db";
-import { HttpError, PnrNotFoundError, predictionInput, ProviderError, type PnrLookup, type TrackingService } from "@wl/core";
+import { HttpError, PnrNotFoundError, PredictionLogger, predictionInput, ProviderError, type PnrLookup, type TrackingService } from "@wl/core";
 import { predict } from "@wl/predictor";
 import { formatDate, formatPnrReply, formatTrackList, journeyLine, pct, trainLabel } from "./format.js";
 
@@ -24,9 +24,16 @@ export interface HandlerDeps {
  */
 export class BotHandlers {
   private logError: (msg: string, err: unknown) => void;
+  private predictions: PredictionLogger;
 
   constructor(private deps: HandlerDeps) {
     this.logError = deps.logError ?? ((msg, err) => console.error(msg, err));
+    this.predictions = new PredictionLogger(deps.prisma, this.logError);
+  }
+
+  /** Waits for background prediction-log writes to finish (used on shutdown and in tests). */
+  idle(): Promise<void> {
+    return this.predictions.idle();
   }
 
   /** Finds or creates the user for a Telegram account. Only the numeric Telegram id is stored. */
@@ -52,7 +59,9 @@ export class BotHandlers {
       const { status } = await this.deps.lookup.lookup(pnr);
       const passengers = status.passengers.map((p) => {
         const input = predictionInput(status, p);
-        return { serial: p.serial, currentStatus: p.rawCurrentStatus, prediction: input ? predict(input) : null };
+        const prediction = input ? predict(input) : null;
+        if (input && prediction) this.predictions.log("PNR_CHECK", input, prediction);
+        return { serial: p.serial, currentStatus: p.rawCurrentStatus, prediction };
       });
       const trackable = !status.chartPrepared && status.passengers.some((p) => p.status.kind !== "CNF");
       return { text: formatPnrReply(status, passengers), trackPnr: trackable ? pnr : undefined };

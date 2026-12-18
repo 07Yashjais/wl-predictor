@@ -31,6 +31,7 @@ let provider: FakeProvider;
 let h: BotHandlers;
 
 beforeEach(async () => {
+  await h?.idle(); // let the previous test's background log writes land before truncating
   await prisma.$executeRawUnsafe("TRUNCATE users, tracked_pnrs, pnr_snapshots, outcomes, alerts, predictions_log CASCADE");
   provider = new FakeProvider();
   const lookup = new PnrLookup(provider, new NullCache());
@@ -55,6 +56,15 @@ describe("BotHandlers", () => {
     expect(reply.text).toContain("Passenger 2: CNF/B1/12 ✅");
     expect(reply.text).toContain("Why:");
     expect(reply.trackPnr).toBe(PNR);
+  });
+
+  it("logs one PNR_CHECK prediction per waitlisted passenger, without the PNR", async () => {
+    await h.checkPnr(PNR);
+    await h.idle();
+    const rows = await prisma.predictionLog.findMany();
+    expect(rows).toHaveLength(1); // passenger 2 is confirmed, so there is nothing to predict
+    expect(rows[0]).toMatchObject({ source: "PNR_CHECK", modelVersion: "rules-v1" });
+    expect(JSON.stringify(rows[0])).not.toContain(PNR);
   });
 
   it("doesn't offer tracking for a fully confirmed or charted ticket", async () => {
