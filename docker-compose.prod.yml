@@ -1,0 +1,111 @@
+# Production stack: Postgres, Redis, the app services and Caddy (automatic HTTPS) on one machine.
+#
+#   cp .env.production.example .env.production      # then fill it in
+#   docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+#
+# Only Caddy is reachable from outside. The API is reached through the website's /api proxy.
+
+x-app: &app
+  image: wl-predictor:latest
+  restart: unless-stopped
+  env_file: .env.production
+  environment: &app-env
+    NODE_ENV: production
+    DATABASE_URL: postgresql://wl:${POSTGRES_PASSWORD}@postgres:5432/wlpredictor
+    REDIS_URL: redis://redis:6379
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wl
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: wlpredictor
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wl -d wlpredictor"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Applies database migrations, then exits. The services below wait for it.
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["pnpm", "--filter", "@wl/db", "exec", "prisma", "migrate", "deploy"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *app
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_TELEGRAM_BOT: ${NEXT_PUBLIC_TELEGRAM_BOT:-WL_Predictor_Bot}
+        NEXT_PUBLIC_CONTACT_EMAIL: ${NEXT_PUBLIC_CONTACT_EMAIL:-}
+    command: ["node", "apps/api/dist/server.js"]
+    environment:
+      <<: *app-env
+      # Safe here because only the web service can reach the API, so X-Forwarded-For can't be faked from outside.
+      TRUST_PROXY: "true"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  worker:
+    <<: *app
+    command: ["node", "apps/worker/dist/main.js"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  bot:
+    <<: *app
+    command: ["node", "apps/bot/dist/main.js"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  web:
+    <<: *app
+    command: ["pnpm", "--filter", "@wl/web", "exec", "next", "start", "-p", "3000", "-H", "0.0.0.0"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env.production}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+
+volumes:
+  pgdata:
+  redisdata:
+  caddy_data:
+  caddy_config:

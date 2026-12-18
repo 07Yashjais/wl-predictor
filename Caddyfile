@@ -1,0 +1,7 @@
+# Caddy gets and renews HTTPS certificates by itself for a real domain.
+# DOMAIN=example.com        -> https://example.com
+# DOMAIN=http://localhost   -> plain HTTP, handy for a local test
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy web:3000
+}
