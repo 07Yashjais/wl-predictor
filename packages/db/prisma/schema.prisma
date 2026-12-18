@@ -58,25 +58,26 @@ enum PredictionSource {
 // ---------- Users ----------
 
 model User {
-  id               String   @id @default(cuid())
-  email            String?  @unique
-  telegramId       String?  @unique
+  id              String   @id @default(cuid())
+  email           String?  @unique
+  telegramId      String?  @unique
   /// Google account id ("sub" claim): stable even if the user changes their email.
-  googleSub        String?  @unique
-  name             String?
-  language         String   @default("en")
-  notifyTelegram   Boolean  @default(true)
-  notifyPush       Boolean  @default(true)
+  googleSub       String?  @unique
+  name            String?
+  language        String   @default("en")
+  notifyTelegram  Boolean  @default(true)
+  notifyPush      Boolean  @default(true)
   /// Alert when the odds move by at least this many percentage points.
-  alertThreshold   Int      @default(10)
-  quietHoursStart  Int? // hour 0-23 (IST)
-  quietHoursEnd    Int?
-  createdAt        DateTime @default(now())
+  alertThreshold  Int      @default(10)
+  quietHoursStart Int? // hour 0-23 (IST)
+  quietHoursEnd   Int?
+  createdAt       DateTime @default(now())
 
-  tracks            TrackedPnr[]
-  alerts            Alert[]
-  pushSubscriptions PushSubscription[]
-  sessions          Session[]
+  tracks             TrackedPnr[]
+  alerts             Alert[]
+  pushSubscriptions  PushSubscription[]
+  sessions           Session[]
+  telegramLinkTokens TelegramLinkToken[]
 
   @@map("users")
 }
@@ -98,7 +99,7 @@ model PushSubscription {
 // ---------- Reference data ----------
 
 model Station {
-  code  String @id
+  code  String  @id
   name  String
   city  String?
   state String?
@@ -107,7 +108,7 @@ model Station {
 }
 
 model Train {
-  number          String @id
+  number          String  @id
   name            String
   type            String? // Rajdhani, Superfast, Express...
   originCode      String?
@@ -272,4 +273,18 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
+}
+
+/// One-time code that links a Telegram chat to a website account. Only a hash is stored; it expires quickly and is deleted when used.
+model TelegramLinkToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("telegram_link_tokens")
 }
