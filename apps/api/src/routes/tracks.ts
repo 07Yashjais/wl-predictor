@@ -6,6 +6,11 @@ import type { TrackingService } from "@wl/core";
 import { requireUser } from "../auth.js";
 import { pnrBodySchema } from "./pnr.js";
 
+const feedbackBody = z.object({
+  trackId: z.string().min(1).max(64),
+  result: z.enum(["CONFIRMED", "RAC", "WAITLISTED", "CANCELLED"]),
+});
+
 const idParams = z.object({ id: z.string().min(1).max(64) });
 
 export async function trackRoutes(app: FastifyInstance, opts: { tracking: TrackingService; prisma: PrismaClient }) {
@@ -17,6 +22,11 @@ export async function trackRoutes(app: FastifyInstance, opts: { tracking: Tracki
     const { track, created } = await tracking.createTrack(userId, req.body.pnr);
     return reply.code(created ? 201 : 200).send(track);
   });
+
+  // The user tells us how a ticket turned out (only after its travel date). Becomes the label for ML.
+  r.post("/feedback", { schema: { body: feedbackBody } }, async (req) =>
+    tracking.recordFeedback(await requireUser(req, prisma), req.body.trackId, req.body.result),
+  );
 
   r.get("/tracks", async (req) => tracking.listTracks(await requireUser(req, prisma)));
 

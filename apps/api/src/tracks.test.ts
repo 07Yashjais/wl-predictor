@@ -65,6 +65,25 @@ describe("/tracks", () => {
     expect((await a.inject({ method: "GET", url: "/tracks", headers: as("alice") })).json()[0].active).toBe(false);
   });
 
+  it("POST /feedback records how a ticket turned out, only after its travel date and only for the owner", async () => {
+    const a = await app();
+    const { id } = (await a.inject({ method: "POST", url: "/tracks", headers: as("alice"), payload: { pnr: PNR } })).json();
+    const send = (user: string | null, payload: object) =>
+      a.inject({ method: "POST", url: "/feedback", headers: user ? as(user) : {}, payload });
+
+    expect((await send("alice", { trackId: id, result: "CONFIRMED" })).statusCode).toBe(409); // travel is in 20 days
+    await prisma.trackedPnr.update({ where: { id }, data: { travelDate: new Date(inDays(-2)) } });
+
+    expect((await send(null, { trackId: id, result: "CONFIRMED" })).statusCode).toBe(401);
+    expect((await send("bob", { trackId: id, result: "CONFIRMED" })).statusCode).toBe(404);
+    expect((await send("alice", { trackId: id, result: "MAYBE" })).statusCode).toBe(400);
+
+    const ok = await send("alice", { trackId: id, result: "CONFIRMED" });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toEqual({ result: "CONFIRMED", source: "USER" });
+    expect((await a.inject({ method: "GET", url: "/tracks", headers: as("alice") })).json()[0].outcome).toEqual({ result: "CONFIRMED", source: "USER" });
+  });
+
   it("validates the PNR", async () => {
     const a = await app();
     const res = await a.inject({ method: "POST", url: "/tracks", headers: as("alice"), payload: { pnr: "123" } });

@@ -38,6 +38,7 @@ const queue = new Queue(QUEUE_NAME, { connection });
 
 const processor = createProcessor({
   tracking,
+  logError: (msg, err) => log.error({ err }, msg),
   enqueue: (jobs) =>
     queue.addBulk(
       jobs.map((j) => ({
@@ -62,7 +63,8 @@ const worker = new Worker(QUEUE_NAME, processor, {
 });
 
 worker.on("completed", (job, result) => {
-  if (job.name === POLL_JOB || (result as { enqueued?: number })?.enqueued) log.info({ job: job.name, result }, "done");
+  const r = result as { enqueued?: number; feedbackSent?: number } | undefined;
+  if (job.name === POLL_JOB || r?.enqueued || r?.feedbackSent) log.info({ job: job.name, result }, "done");
 });
 worker.on("failed", (job, err) =>
   log.warn({ job: job?.name, data: job?.data, attempt: job?.attemptsMade, err: err.message }, "job failed"),

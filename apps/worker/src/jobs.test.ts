@@ -4,7 +4,7 @@ import { redisConnection } from "./redis.js";
 
 const lease = new Date("2026-12-10T10:30:00Z");
 
-function setup(claimed: { id: string; leaseUntil: Date }[] = []) {
+function setup(claimed: { id: string; leaseUntil: Date }[] = [], feedback: () => Promise<number> = async () => 0) {
   const polled: string[] = [];
   const enqueued: PollJobSpec[] = [];
   const tracking: TrackingPort = {
@@ -13,15 +13,17 @@ function setup(claimed: { id: string; leaseUntil: Date }[] = []) {
       polled.push(id);
       return "polled";
     },
+    sendFeedbackPrompts: feedback,
   };
-  const run = createProcessor({ tracking, enqueue: async (jobs) => void enqueued.push(...jobs) });
-  return { run, polled, enqueued };
+  const errors: string[] = [];
+  const run = createProcessor({ tracking, enqueue: async (jobs) => void enqueued.push(...jobs), logError: (m) => errors.push(m) });
+  return { run, polled, enqueued, errors };
 }
 
 describe("processor", () => {
   it("scan enqueues one poll job per claimed track, with a claim-unique job id", async () => {
     const { run, enqueued } = setup([{ id: "t1", leaseUntil: lease }, { id: "t2", leaseUntil: lease }]);
-    expect(await run({ name: SCAN_JOB, data: {} })).toEqual({ enqueued: 2 });
+    expect(await run({ name: SCAN_JOB, data: {} })).toEqual({ enqueued: 2, feedbackSent: 0 });
     expect(enqueued).toEqual([
       { name: POLL_JOB, data: { trackId: "t1" }, jobId: pollJobId("t1", lease) },
       { name: POLL_JOB, data: { trackId: "t2" }, jobId: pollJobId("t2", lease) },
@@ -31,8 +33,22 @@ describe("processor", () => {
 
   it("scan with nothing due enqueues nothing", async () => {
     const { run, enqueued } = setup();
-    expect(await run({ name: SCAN_JOB, data: {} })).toEqual({ enqueued: 0 });
+    expect(await run({ name: SCAN_JOB, data: {} })).toEqual({ enqueued: 0, feedbackSent: 0 });
     expect(enqueued).toHaveLength(0);
+  });
+
+  it("scan also sends feedback prompts and reports how many", async () => {
+    const { run } = setup([], async () => 3);
+    expect(await run({ name: SCAN_JOB, data: {} })).toEqual({ enqueued: 0, feedbackSent: 3 });
+  });
+
+  it("a failing feedback prompt doesn't fail the scan or lose the polls", async () => {
+    const { run, enqueued, errors } = setup([{ id: "t1", leaseUntil: lease }], async () => {
+      throw new Error("boom");
+    });
+    expect(await run({ name: SCAN_JOB, data: {} })).toEqual({ enqueued: 1, feedbackSent: 0 });
+    expect(enqueued).toHaveLength(1);
+    expect(errors).toEqual(["Feedback prompts failed"]);
   });
 
   it("poll job polls the track", async () => {
