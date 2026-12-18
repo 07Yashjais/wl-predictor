@@ -114,11 +114,21 @@ export async function telegramEnabled(): Promise<boolean> {
 
 /** Starts linking: returns a t.me URL that completes the link when the user presses Start in the bot. */
 export const startTelegramLink = () => request<{ url: string; expiresAt: string }>("POST", "/auth/telegram-link", {});
+/** Tells us how a ticket turned out. Only allowed once the travel date has passed. */
+export const sendFeedback = (trackId: string, result: OutcomeResult) => request<Outcome>("POST", "/feedback", { trackId, result });
+
 /** Permanently erases the logged-in user's account and all data. */
 export const deleteAccount = () => request<void>("DELETE", "/account");
 export const unlinkTelegram = () => request<void>("DELETE", "/auth/telegram");
 
 export type StatusKind = "CNF" | "RAC" | "WL" | "OTHER";
+
+export type OutcomeResult = "CONFIRMED" | "RAC" | "WAITLISTED" | "CANCELLED";
+/** How a ticket turned out, and who said so: the railway data (API) or the user. */
+export interface Outcome {
+  result: OutcomeResult;
+  source: "API" | "USER";
+}
 
 /** A tracked ticket, as GET /tracks returns it. Dates are ISO strings. */
 export interface Track {
@@ -139,6 +149,7 @@ export interface Track {
   nextPollAt: string | null;
   lastPolledAt: string | null;
   createdAt: string;
+  outcome: Outcome | null;
 }
 
 /** One check of a tracked ticket. */

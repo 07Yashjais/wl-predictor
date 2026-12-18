@@ -12,6 +12,7 @@ import { formatDate, pct, verdict } from "@/lib/format";
 import { fullTime } from "@/lib/history";
 import { GoogleLoginLink } from "./auth-bar";
 import { DeleteAccount } from "./delete-account";
+import { FeedbackPrompt } from "./feedback-prompt";
 import { TelegramCard } from "./telegram-card";
 import { TONE_ICON } from "./result-card";
 import { WlHistoryChart } from "./wl-history-chart";
@@ -214,6 +215,8 @@ function TripCard({ track: t, onStopped }: { track: Track; onStopped: (id: strin
                 ? "Chart prepared: this status is final."
                 : "Tracking stopped."}
         </p>
+
+        <FeedbackPrompt track={t} />
 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={toggleHistory} aria-expanded={open}>
