@@ -114,6 +114,8 @@ export async function telegramEnabled(): Promise<boolean> {
 
 /** Starts linking: returns a t.me URL that completes the link when the user presses Start in the bot. */
 export const startTelegramLink = () => request<{ url: string; expiresAt: string }>("POST", "/auth/telegram-link", {});
+/** Permanently erases the logged-in user's account and all data. */
+export const deleteAccount = () => request<void>("DELETE", "/account");
 export const unlinkTelegram = () => request<void>("DELETE", "/auth/telegram");
 
 export type StatusKind = "CNF" | "RAC" | "WL" | "OTHER";

@@ -11,6 +11,7 @@ import {
 import { formatDate, pct, verdict } from "@/lib/format";
 import { fullTime } from "@/lib/history";
 import { GoogleLoginLink } from "./auth-bar";
+import { DeleteAccount } from "./delete-account";
 import { TelegramCard } from "./telegram-card";
 import { TONE_ICON } from "./result-card";
 import { WlHistoryChart } from "./wl-history-chart";
@@ -89,6 +90,7 @@ export function TripsList() {
             Check a PNR
           </Link>
         </div>
+        <DeleteAccount />
       </div>
     );
 
@@ -120,6 +122,7 @@ export function TripsList() {
           {ended.map((t) => <TripCard key={t.id} track={t} onStopped={onStopped} />)}
         </section>
       )}
+      <DeleteAccount />
     </div>
   );
 }
