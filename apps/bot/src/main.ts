@@ -1,10 +1,11 @@
 import "./env.js";
 import { pino } from "pino";
 import { prisma } from "@wl/db";
-import { createCacheFromEnv, createProviderFromEnv, LogNotifier, PnrLookup, TrackingService } from "@wl/core";
+import { assertProductionConfig, createCacheFromEnv, createProviderFromEnv, LogNotifier, PnrLookup, TrackingService } from "@wl/core";
 import { BotHandlers } from "./handlers.js";
 import { COMMANDS, createBot } from "./bot.js";
 
+assertProductionConfig();
 const log = pino({ name: "bot" });
 const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) throw new Error("TELEGRAM_BOT_TOKEN is not set. Create a bot with @BotFather and add the token to .env");

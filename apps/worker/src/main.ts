@@ -3,11 +3,12 @@ import { Queue, Worker } from "bullmq";
 import { pino } from "pino";
 import { prisma } from "@wl/db";
 import {
-  createCacheFromEnv, createNotifierFromEnv, createProviderFromEnv, PnrLookup, TelegramSendError, TrackingService,
+  assertProductionConfig, createCacheFromEnv, createNotifierFromEnv, createProviderFromEnv, PnrLookup, TelegramSendError, TrackingService,
 } from "@wl/core";
 import { createProcessor, POLL_JOB, QUEUE_NAME, SCAN_JOB } from "./jobs.js";
 import { redisConnection } from "./redis.js";
 
+assertProductionConfig();
 const log = pino({ name: "worker" });
 const SCAN_EVERY_MS = Number(process.env.SCAN_EVERY_MS ?? 5 * 60_000);
 

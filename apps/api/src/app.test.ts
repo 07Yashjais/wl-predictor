@@ -13,8 +13,8 @@ async function logged(count: number) {
 }
 
 const apps: Awaited<ReturnType<typeof buildApp>>[] = [];
-async function newApp() {
-  const app = await buildApp();
+async function newApp(deps: Parameters<typeof buildApp>[0] = {}) {
+  const app = await buildApp(deps);
   apps.push(app);
   return app;
 }
@@ -92,5 +92,25 @@ describe("API", () => {
     const rows = await logged(1);
     expect(rows[0].source).toBe("PNR_CHECK");
     expect(JSON.stringify(rows[0])).not.toContain("1234567895");
+  });
+});
+
+describe("client IP behind a proxy", () => {
+  /** Sends 101 requests as one client (limit is 100/minute), then one more as another client. */
+  async function hammer(app: Awaited<ReturnType<typeof buildApp>>) {
+    const get = (ip: string) => app.inject({ method: "GET", url: "/health", headers: { "x-forwarded-for": ip } });
+    let last = 200;
+    for (let i = 0; i < 101; i++) last = (await get("203.0.113.1")).statusCode;
+    return { first: last, other: (await get("203.0.113.2")).statusCode };
+  }
+
+  it("with trustProxy, rate limits each forwarded client separately", async () => {
+    const app = await newApp({ trustProxy: true });
+    expect(await hammer(app)).toEqual({ first: 429, other: 200 });
+  });
+
+  it("by default ignores X-Forwarded-For, so a client can't dodge the limit by faking it", async () => {
+    const app = await newApp();
+    expect(await hammer(app)).toEqual({ first: 429, other: 429 });
   });
 });

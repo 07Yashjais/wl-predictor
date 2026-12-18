@@ -45,10 +45,15 @@ export interface AppDeps {
   cookieSecret?: string;
   /** Username of the Telegram bot (without @), used to build account-linking URLs. */
   telegramBotUsername?: string;
+  /**
+   * Take the client IP from X-Forwarded-For. Turn on only when every request comes through a proxy you control
+   * (the website's /api proxy); otherwise a client could fake its IP and dodge rate limits.
+   */
+  trustProxy?: boolean;
 }
 
 export async function buildApp(deps: AppDeps = {}) {
-  const app = Fastify({ logger: process.env.NODE_ENV !== "test" }).withTypeProvider<ZodTypeProvider>();
+  const app = Fastify({ logger: process.env.NODE_ENV !== "test", trustProxy: deps.trustProxy ?? false }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
