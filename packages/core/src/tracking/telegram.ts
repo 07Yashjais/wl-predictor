@@ -1,4 +1,4 @@
-import type { Channel, Notifier, NotifyTarget } from "./notifier.js";
+import type { Channel, Notifier, NotifyTarget, SendExtra } from "./notifier.js";
 
 export class TelegramSendError extends Error {
   constructor(
@@ -23,13 +23,20 @@ export class TelegramNotifier implements Notifier {
     private apiBase = "https://api.telegram.org",
   ) {}
 
-  async send(target: NotifyTarget, message: string): Promise<Channel[]> {
+  async send(target: NotifyTarget, message: string, extra?: SendExtra): Promise<Channel[]> {
     if (!target.notifyTelegram || !target.telegramId) return [];
 
     const res = await this.fetchFn(`${this.apiBase}/bot${this.token}/sendMessage`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: target.telegramId, text: message, disable_web_page_preview: true }),
+      body: JSON.stringify({
+        chat_id: target.telegramId,
+        text: message,
+        disable_web_page_preview: true,
+        ...(extra?.buttons?.length
+          ? { reply_markup: { inline_keyboard: extra.buttons.map((b) => [{ text: b.text, callback_data: b.data }]) } }
+          : {}),
+      }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) {

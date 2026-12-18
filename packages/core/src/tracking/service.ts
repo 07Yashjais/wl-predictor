@@ -5,6 +5,7 @@ import { HttpError, PnrNotFoundError } from "../errors.js";
 import type { PnrLookup } from "../pnr-lookup.js";
 import type { ParsedStatus, PnrStatus } from "../providers/types.js";
 import { pickTicketPassenger, predictionInput } from "../ticket.js";
+import { feedbackCallback, FEEDBACK_LABELS } from "./feedback.js";
 import { detectChanges, type DetectedChange, type TicketState } from "./changes.js";
 import type { Notifier } from "./notifier.js";
 import { computeNextPoll, isPastTravel } from "./schedule.js";
@@ -28,6 +29,8 @@ export const TRACK_PUBLIC_SELECT = {
   nextPollAt: true,
   lastPolledAt: true,
   createdAt: true,
+  /** How the ticket turned out, and whether the railway data (API) or the user said so. */
+  outcome: { select: { result: true, source: true } },
 } satisfies Prisma.TrackedPnrSelect;
 
 export type PollResult = "polled" | "ended" | "skipped";
@@ -169,6 +172,66 @@ export class TrackingService {
       },
     });
     return { track, snapshots };
+  }
+
+  /**
+   * Saves what the user says happened to their ticket. Only the owner can answer, and only once the
+   * travel date has passed. The user's word replaces any automatic result, because the railway
+   * status we last saw (for example "chart prepared") isn't always the final outcome.
+   */
+  async recordFeedback(userId: string, trackId: string, result: OutcomeResult) {
+    const { prisma } = this.deps;
+    const track = await prisma.trackedPnr.findFirst({ where: { id: trackId, userId }, select: { id: true, travelDate: true, currentStatus: true } });
+    if (!track) throw new HttpError("Track not found", 404);
+    if (!isPastTravel(this.now(), track.travelDate.toISOString().slice(0, 10)))
+      throw new HttpError("You can tell us how it turned out once the travel date has passed", 409);
+    return prisma.outcome.upsert({
+      where: { trackedPnrId: track.id },
+      create: { trackedPnrId: track.id, result, source: "USER", finalStatus: track.currentStatus },
+      update: { result, source: "USER" },
+      select: { result: true, source: true },
+    });
+  }
+
+  /**
+   * Asks Telegram users "did your ticket confirm?" once per ticket, a day or more after the travel date.
+   * Skips tickets the user already answered, and tickets older than `maxAgeDays` so a backlog isn't sent at once.
+   * Returns how many prompts were delivered.
+   */
+  async sendFeedbackPrompts(limit = 50, maxAgeDays = 30): Promise<number> {
+    const { prisma, notifier } = this.deps;
+    const now = this.now();
+    const today = toDbDate(now.toISOString().slice(0, 10));
+    const oldest = new Date(today.getTime() - maxAgeDays * 86_400_000);
+    const due = await prisma.trackedPnr.findMany({
+      where: {
+        feedbackAskedAt: null,
+        travelDate: { lt: today, gte: oldest },
+        OR: [{ outcome: null }, { outcome: { source: "API" } }],
+        user: { telegramId: { not: null }, notifyTelegram: true },
+      },
+      include: { user: true },
+      orderBy: { travelDate: "asc" },
+      take: limit,
+    });
+
+    let sent = 0;
+    for (const t of due) {
+      // Mark first: if two scans overlap, only one wins the claim, so nobody is asked twice.
+      const claim = await prisma.trackedPnr.updateMany({ where: { id: t.id, feedbackAskedAt: null }, data: { feedbackAskedAt: now } });
+      if (claim.count === 0) continue;
+      const route = t.fromStation && t.toStation ? ` (${t.fromStation} → ${t.toStation})` : "";
+      const message = `🚆 ${t.trainNumber} ${t.trainName ?? ""}`.trim() + ` on ${t.travelDate.toISOString().slice(0, 10)}${route}\n\nDid your ticket get confirmed? One tap helps us make better predictions.`;
+      try {
+        const channels = await notifier.send(t.user, message, {
+          buttons: (["CONFIRMED", "RAC", "WAITLISTED", "CANCELLED"] as const).map((r) => ({ text: FEEDBACK_LABELS[r], data: feedbackCallback(t.id, r) })),
+        });
+        if (channels.length > 0) sent++;
+      } catch (err) {
+        this.logError(`Feedback prompt failed for track ${t.id}`, err);
+      }
+    }
+    return sent;
   }
 
   async stopTrack(userId: string, trackId: string) {

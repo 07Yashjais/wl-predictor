@@ -18,6 +18,16 @@ describe("TelegramNotifier", () => {
     expect(JSON.parse(init.body as string)).toMatchObject({ chat_id: "12345", text: "hello" });
   });
 
+  it("sends buttons as an inline keyboard, one per row, and no keyboard when there are none", async () => {
+    const fetchFn = fakeFetch(200, { ok: true });
+    const n = new TelegramNotifier("TOKEN", fetchFn);
+    await n.send(target, "q", { buttons: [{ text: "Yes", data: "fb:a:C" }, { text: "No", data: "fb:a:X" }] });
+    await n.send(target, "plain");
+    const body = (i: number) => JSON.parse((fetchFn.mock.calls[i] as unknown as [string, RequestInit])[1].body as string);
+    expect(body(0).reply_markup).toEqual({ inline_keyboard: [[{ text: "Yes", callback_data: "fb:a:C" }], [{ text: "No", callback_data: "fb:a:X" }]] });
+    expect(body(1).reply_markup).toBeUndefined();
+  });
+
   it("skips users without Telegram or with Telegram alerts off", async () => {
     const fetchFn = fakeFetch(200, { ok: true });
     const n = new TelegramNotifier("TOKEN", fetchFn);
