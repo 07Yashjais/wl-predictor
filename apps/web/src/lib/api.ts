@@ -105,6 +105,17 @@ export async function googleEnabled(): Promise<boolean> {
   return ((await res.json()) as { google?: boolean }).google === true;
 }
 
+/** Whether the server can link Telegram accounts (it needs the bot's username). */
+export async function telegramEnabled(): Promise<boolean> {
+  const res = await fetch("/api/auth/providers").catch(() => null);
+  if (!res?.ok) return false;
+  return ((await res.json()) as { telegram?: boolean }).telegram === true;
+}
+
+/** Starts linking: returns a t.me URL that completes the link when the user presses Start in the bot. */
+export const startTelegramLink = () => request<{ url: string; expiresAt: string }>("POST", "/auth/telegram-link", {});
+export const unlinkTelegram = () => request<void>("DELETE", "/auth/telegram");
+
 export type StatusKind = "CNF" | "RAC" | "WL" | "OTHER";
 
 /** A tracked ticket, as GET /tracks returns it. Dates are ISO strings. */

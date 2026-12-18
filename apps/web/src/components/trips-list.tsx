@@ -11,6 +11,7 @@ import {
 import { formatDate, pct, verdict } from "@/lib/format";
 import { fullTime } from "@/lib/history";
 import { GoogleLoginLink } from "./auth-bar";
+import { TelegramCard } from "./telegram-card";
 import { TONE_ICON } from "./result-card";
 import { WlHistoryChart } from "./wl-history-chart";
 
@@ -18,7 +19,7 @@ type State =
   | { kind: "loading" }
   | { kind: "logged-out"; canLogin: boolean }
   | { kind: "error"; message: string }
-  | { kind: "ready"; tracks: Track[] };
+  | { kind: "ready"; tracks: Track[]; telegramLinked: boolean };
 
 const errorText = (err: unknown) => (err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
 
@@ -29,7 +30,7 @@ export function TripsList() {
     try {
       const me = await getMe();
       if (!me) return setState({ kind: "logged-out", canLogin: await googleEnabled() });
-      setState({ kind: "ready", tracks: await listTracks() });
+      setState({ kind: "ready", tracks: await listTracks(), telegramLinked: me.telegramLinked });
     } catch (err) {
       setState({ kind: "error", message: errorText(err) });
     }
@@ -78,24 +79,29 @@ export function TripsList() {
 
   if (state.tracks.length === 0)
     return (
-      <div className="space-y-3 rounded-lg border p-6 text-center">
-        <TrainFrontIcon className="mx-auto size-8 text-muted-foreground" aria-hidden />
-        <p className="font-medium">No tracked tickets yet</p>
-        <p className="text-sm text-muted-foreground">Check a waitlisted PNR and choose “Track this ticket”.</p>
-        <Link href="/" className={buttonVariants({ className: "h-10" })}>
-          Check a PNR
-        </Link>
+      <div className="space-y-6">
+        <TelegramCard initiallyLinked={state.telegramLinked} />
+        <div className="space-y-3 rounded-lg border p-6 text-center">
+          <TrainFrontIcon className="mx-auto size-8 text-muted-foreground" aria-hidden />
+          <p className="font-medium">No tracked tickets yet</p>
+          <p className="text-sm text-muted-foreground">Check a waitlisted PNR and choose “Track this ticket”.</p>
+          <Link href="/" className={buttonVariants({ className: "h-10" })}>
+            Check a PNR
+          </Link>
+        </div>
       </div>
     );
 
   const onStopped = (id: string) =>
     setState({
       kind: "ready",
+      telegramLinked: state.telegramLinked,
       tracks: state.tracks.map((t) => (t.id === id ? { ...t, active: false, nextPollAt: null } : t)),
     });
 
   return (
     <div className="space-y-8">
+      <TelegramCard initiallyLinked={state.telegramLinked} />
       <section className="space-y-3" aria-labelledby="active-heading">
         <h2 id="active-heading" className="text-sm font-medium text-muted-foreground">
           Tracking now ({active.length})
