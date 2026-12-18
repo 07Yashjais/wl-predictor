@@ -32,3 +32,27 @@ export function createNotifierFromEnv(
   }
   return { notifier: new MultiNotifier(notifiers, onError), channels };
 }
+
+const WEAK_SALTS = new Set(["", "change-me", "dev-salt"]);
+
+/**
+ * Lists what is wrong with the environment for a production run (empty list = fine).
+ * Outside production nothing is required, so local development stays easy.
+ */
+export function productionConfigProblems(env: Env = process.env): string[] {
+  if (env.NODE_ENV !== "production") return [];
+  const problems: string[] = [];
+
+  if (!env.DATABASE_URL) problems.push("DATABASE_URL is not set");
+  // Silently falling back to fake data would show users made-up tickets, so the choice must be explicit.
+  if (env.PNR_PROVIDER !== "rapidapi" && env.PNR_PROVIDER !== "mock") problems.push('PNR_PROVIDER must be set to "rapidapi" (or "mock" for a demo)');
+  if (WEAK_SALTS.has(env.PNR_HASH_SALT ?? "")) problems.push("PNR_HASH_SALT must be set to a long random value (not the default)");
+  if (Buffer.from(env.PNR_ENCRYPTION_KEY ?? "", "base64").length !== 32) problems.push("PNR_ENCRYPTION_KEY must be 32 random bytes, base64-encoded");
+  return problems;
+}
+
+/** Call first thing at startup: stops a misconfigured production service before it serves anyone. */
+export function assertProductionConfig(env: Env = process.env): void {
+  const problems = productionConfigProblems(env);
+  if (problems.length > 0) throw new Error(`Refusing to start, fix the environment:\n- ${problems.join("\n- ")}`);
+}
