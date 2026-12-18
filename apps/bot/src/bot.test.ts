@@ -16,6 +16,7 @@ function setup(lookupsPerMinute = 5) {
     start: vi.fn(async () => ({ text: "hi" })),
     link: vi.fn(async () => ({ text: "linked" })),
     deleteData: vi.fn(async () => ({ text: "gone" })),
+    feedback: vi.fn(async () => ({ text: "thanks" })),
     setAlerts: vi.fn(async () => ({ text: "ok" })),
     blocked: vi.fn(async () => {}),
   };
@@ -99,6 +100,26 @@ describe("bot wiring", () => {
     } as Update);
     expect(handlers.track).toHaveBeenCalledWith("42", PNR);
     expect(calls.map((c) => c.method)).toContain("answerCallbackQuery");
+  });
+
+  it("records a tapped feedback answer and removes the buttons; ignores a malformed one", async () => {
+    const { bot, handlers, calls, sent } = setup();
+    const press = (data: string) =>
+      bot.handleUpdate({
+        update_id: ++updateId,
+        callback_query: {
+          id: "cb2", from, chat_instance: "x", data,
+          message: { message_id: 9, date: 0, chat: { id: 42, type: "private", first_name: "A" }, text: "Did your ticket confirm?" },
+        },
+      } as Update);
+
+    await press("fb:cmxt0gy3d0001:C");
+    expect(handlers.feedback).toHaveBeenCalledWith("42", "cmxt0gy3d0001", "CONFIRMED");
+    expect(calls.map((c) => c.method)).toContain("editMessageReplyMarkup");
+    expect(sent().at(-1)?.text).toBe("thanks");
+
+    await press("fb:cmxt0gy3d0001:Z");
+    expect(handlers.feedback).toHaveBeenCalledTimes(1);
   });
 
   it("rate-limits PNR lookups per user", async () => {

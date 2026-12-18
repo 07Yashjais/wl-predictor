@@ -1,5 +1,5 @@
-import type { PrismaClient } from "@wl/db";
-import { deleteAccount, HttpError, PnrNotFoundError, PredictionLogger, predictionInput, ProviderError, redeemTelegramLinkToken, type PnrLookup, type TrackingService } from "@wl/core";
+import type { OutcomeResult, PrismaClient } from "@wl/db";
+import { deleteAccount, FEEDBACK_LABELS, HttpError, PnrNotFoundError, PredictionLogger, predictionInput, ProviderError, redeemTelegramLinkToken, type PnrLookup, type TrackingService } from "@wl/core";
 import { predict } from "@wl/predictor";
 import { formatDate, formatPnrReply, formatTrackList, journeyLine, pct, trainLabel } from "./format.js";
 
@@ -125,6 +125,18 @@ export class BotHandlers {
     const t = tracks[n - 1];
     await this.deps.tracking.stopTrack(user.id, t.id);
     return { text: `Stopped tracking ${trainLabel(t)} on ${formatDate(t.travelDate.toISOString().slice(0, 10))}. Its PNR has been erased.` };
+  }
+
+  /** The user tapped an answer to "did your ticket confirm?". */
+  async feedback(telegramId: string, trackId: string, result: OutcomeResult): Promise<Reply> {
+    try {
+      const user = await this.deps.prisma.user.findUnique({ where: { telegramId } });
+      if (!user) return { text: "I couldn't find your account. Send /start and try again." };
+      await this.deps.tracking.recordFeedback(user.id, trackId, result);
+      return { text: `Thanks! I noted: ${FEEDBACK_LABELS[result]}. This helps make the predictions better.` };
+    } catch (err) {
+      return { text: this.errorText(err) };
+    }
   }
 
   /** /deletedata asks first; /deletedata confirm erases the account and everything tied to it. */

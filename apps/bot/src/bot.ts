@@ -1,5 +1,5 @@
 import { Bot, GrammyError, InlineKeyboard, type Context } from "grammy";
-import { LINK_PREFIX } from "@wl/core";
+import { LINK_PREFIX, parseFeedbackCallback } from "@wl/core";
 import { HELP } from "./format.js";
 import { PNR_RE, type BotHandlers, type Reply } from "./handlers.js";
 import { RateLimiter } from "./rate-limit.js";
@@ -43,6 +43,15 @@ export function createBot(token: string, handlers: BotHandlers, opts: BotOptions
     if (!limiter.allow(uid(ctx))) return ctx.reply(TOO_MANY);
     await ctx.replyWithChatAction("typing");
     return send(ctx, await handlers.track(uid(ctx), pnr));
+  });
+
+  // Answer to "did your ticket confirm?" (sent by the worker after the travel date).
+  pm.callbackQuery(/^fb:/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const answer = parseFeedbackCallback(ctx.callbackQuery.data);
+    if (!answer) return;
+    await ctx.editMessageReplyMarkup().catch(() => {}); // one answer per message
+    return send(ctx, await handlers.feedback(uid(ctx), answer.trackId, answer.result));
   });
 
   pm.callbackQuery(/^track:(\d{10})$/, async (ctx) => {

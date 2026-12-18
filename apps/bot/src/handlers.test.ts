@@ -134,6 +134,21 @@ describe("BotHandlers", () => {
     expect((await h.deleteData(TG, "")).text).toContain("website account");
   });
 
+  it("a tapped feedback answer is saved for the chat's own past tickets only", async () => {
+    await prisma.user.create({ data: { id: "u1", telegramId: TG } });
+    await prisma.user.create({ data: { id: "u2", telegramId: "888" } });
+    const t = await prisma.trackedPnr.create({
+      data: { userId: "u1", pnrHash: "h1", trainNumber: "12301", travelDate: new Date(inDays(-3)), travelClass: "3A" },
+    });
+
+    expect((await h.feedback(TG, t.id, "CONFIRMED")).text).toContain("✅ Confirmed");
+    expect(await prisma.outcome.findUniqueOrThrow({ where: { trackedPnrId: t.id } })).toMatchObject({ result: "CONFIRMED", source: "USER" });
+
+    expect((await h.feedback("888", t.id, "RAC")).text).toContain("Track not found"); // someone else's ticket
+    expect((await h.feedback("000", t.id, "RAC")).text).toContain("/start");
+    expect((await prisma.outcome.findUniqueOrThrow({ where: { trackedPnrId: t.id } })).result).toBe("CONFIRMED");
+  });
+
   it("/alerts toggles Telegram delivery, and blocking the bot turns it off", async () => {
     await h.start(TG);
     expect((await h.setAlerts(TG, "maybe")).text).toContain("/alerts on");
