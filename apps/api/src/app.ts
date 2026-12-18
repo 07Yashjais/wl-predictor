@@ -28,6 +28,7 @@ import { predictRoutes } from "./routes/predict.js";
 import { authRoutes } from "./routes/auth.js";
 import { trackRoutes } from "./routes/tracks.js";
 import { telegramRoutes } from "./routes/telegram.js";
+import { accountRoutes } from "./routes/account.js";
 import type { GoogleConfig } from "./google.js";
 
 export interface AppDeps {
@@ -87,6 +88,7 @@ export async function buildApp(deps: AppDeps = {}) {
     telegramBotUsername: deps.telegramBotUsername,
   });
   await app.register(telegramRoutes, { prisma, botUsername: deps.telegramBotUsername });
+  await app.register(accountRoutes, { prisma });
   await app.register(trackRoutes, { tracking, prisma });
 
   return app;

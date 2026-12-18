@@ -68,3 +68,22 @@ describe("Telegram linking API", () => {
     expect((await prisma.user.findUniqueOrThrow({ where: { id: "web" } })).telegramId).toBeNull();
   });
 });
+
+describe("DELETE /account", () => {
+  it("erases the logged-in user and their data, and clears the session cookie", async () => {
+    await prisma.trackedPnr.create({ data: { userId: "web", pnrHash: "h", trainNumber: "12301", travelDate: new Date("2027-01-10"), travelClass: "3A" } });
+    await prisma.user.create({ data: { id: "bystander" } });
+    const app = await appWith("WL_Test_Bot");
+    const res = await app.inject({ method: "DELETE", url: "/account", headers: await login() });
+    expect(res.statusCode).toBe(204);
+    expect(res.cookies.find((c) => c.name === "wl_session")?.value).toBe("");
+    expect((await prisma.user.findMany()).map((u) => u.id)).toEqual(["bystander"]);
+    expect(await prisma.trackedPnr.count()).toBe(0);
+    expect(await prisma.session.count()).toBe(0);
+  });
+
+  it("requires login", async () => {
+    expect((await (await appWith()).inject({ method: "DELETE", url: "/account" })).statusCode).toBe(401);
+    expect(await prisma.user.count()).toBe(1);
+  });
+});
