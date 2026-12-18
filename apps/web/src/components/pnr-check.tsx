@@ -191,11 +191,11 @@ function TrackActions({ pnr }: { pnr: string }) {
         </p>
       )}
       <p className="text-center text-xs text-muted-foreground">
-        Changes show up in My trips. For alerts on your phone, also track it in the{" "}
-        <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-          Telegram bot
-        </a>
-        .
+        Changes show up in My trips. For alerts on your phone, press “Connect Telegram” on the{" "}
+        <Link href="/trips" className="underline underline-offset-2">
+          My trips
+        </Link>{" "}
+        page.
       </p>
     </div>
   );
