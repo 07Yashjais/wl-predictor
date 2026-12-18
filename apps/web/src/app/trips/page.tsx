@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AuthBar } from "@/components/auth-bar";
+import { SiteFooter } from "@/components/site-footer";
 import { TripsList } from "@/components/trips-list";
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default function TripsPage() {
         </p>
       </header>
       <TripsList />
+      <SiteFooter />
     </main>
   );
 }

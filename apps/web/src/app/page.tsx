@@ -1,8 +1,8 @@
 import { AuthBar } from "@/components/auth-bar";
 import { ManualPredict } from "@/components/manual-predict";
 import { PnrCheck } from "@/components/pnr-check";
+import { SiteFooter } from "@/components/site-footer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TELEGRAM_URL } from "@/lib/site";
 
 export default function Home() {
   return (
@@ -29,16 +29,7 @@ export default function Home() {
         </TabsContent>
       </Tabs>
 
-      <footer className="mt-12 space-y-1 border-t pt-4 text-xs text-muted-foreground">
-        <p>
-          Prefer Telegram?{" "}
-          <a href={TELEGRAM_URL} className="underline underline-offset-2" target="_blank" rel="noopener noreferrer">
-            Chat with the WL Predictor bot
-          </a>{" "}
-          to check a PNR and get alerts.
-        </p>
-        <p>Estimates only, not affiliated with IRCTC or Indian Railways. Passenger names are never stored.</p>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }
