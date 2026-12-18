@@ -166,6 +166,8 @@ model TrackedPnr {
   active             Boolean   @default(true)
   nextPollAt         DateTime?
   lastPolledAt       DateTime?
+  /// When we asked the user "did it confirm?" (Telegram), so we ask at most once.
+  feedbackAskedAt    DateTime?
   createdAt          DateTime  @default(now())
 
   user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
