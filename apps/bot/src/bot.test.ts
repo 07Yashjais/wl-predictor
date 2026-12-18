@@ -15,6 +15,7 @@ function setup(lookupsPerMinute = 5) {
     stop: vi.fn(async () => ({ text: "stopped" })),
     start: vi.fn(async () => ({ text: "hi" })),
     link: vi.fn(async () => ({ text: "linked" })),
+    deleteData: vi.fn(async () => ({ text: "gone" })),
     setAlerts: vi.fn(async () => ({ text: "ok" })),
     blocked: vi.fn(async () => {}),
   };
@@ -43,6 +44,13 @@ function message(text: string, chatType: "private" | "group" = "private"): Updat
 }
 
 describe("bot wiring", () => {
+  it("passes /deletedata and its argument to the handler", async () => {
+    const { bot, handlers, sent } = setup();
+    await bot.handleUpdate(message("/deletedata confirm"));
+    expect(handlers.deleteData).toHaveBeenCalledWith("42", "confirm");
+    expect(sent()[0].text).toBe("gone");
+  });
+
   it("routes /start link_<token> to account linking, and a plain /start to the welcome", async () => {
     const { bot, handlers, sent } = setup();
     await bot.handleUpdate(message("/start link_abc-DEF_123"));

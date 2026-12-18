@@ -116,6 +116,24 @@ describe("BotHandlers", () => {
     expect((await h.link(TG, "garbage")).text).toContain("expired");
   });
 
+  it("/deletedata asks first, then erases the chat's account and tickets", async () => {
+    expect((await h.deleteData(TG, "")).text).toContain("don't have any data");
+    await h.track(TG, PNR);
+    const ask = await h.deleteData(TG, "");
+    expect(ask.text).toContain("/deletedata confirm");
+    expect(ask.text).not.toContain("website account");
+    expect(await prisma.user.count()).toBe(1); // asking changes nothing
+
+    expect((await h.deleteData(TG, "CONFIRM")).text).toContain("deleted");
+    expect(await prisma.user.count()).toBe(0);
+    expect(await prisma.trackedPnr.count()).toBe(0);
+  });
+
+  it("/deletedata warns when the chat is linked to a website account", async () => {
+    await prisma.user.create({ data: { id: "web", email: "asha@example.com", googleSub: "g1", telegramId: TG } });
+    expect((await h.deleteData(TG, "")).text).toContain("website account");
+  });
+
   it("/alerts toggles Telegram delivery, and blocking the bot turns it off", async () => {
     await h.start(TG);
     expect((await h.setAlerts(TG, "maybe")).text).toContain("/alerts on");

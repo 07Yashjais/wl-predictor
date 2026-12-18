@@ -34,6 +34,7 @@ export function createBot(token: string, handlers: BotHandlers, opts: BotOptions
   pm.command("help", (ctx) => ctx.reply(HELP));
   pm.command("mytracks", async (ctx) => send(ctx, await handlers.myTracks(uid(ctx))));
   pm.command("stop", async (ctx) => send(ctx, await handlers.stop(uid(ctx), ctx.match)));
+  pm.command("deletedata", async (ctx) => send(ctx, await handlers.deleteData(uid(ctx), ctx.match)));
   pm.command("alerts", async (ctx) => send(ctx, await handlers.setAlerts(uid(ctx), ctx.match)));
 
   pm.command("track", async (ctx) => {
@@ -77,5 +78,6 @@ export const COMMANDS = [
   { command: "mytracks", description: "Tickets you're tracking" },
   { command: "stop", description: "Stop tracking a ticket" },
   { command: "alerts", description: "Turn alerts on or off" },
+  { command: "deletedata", description: "Delete all my data" },
   { command: "help", description: "How to use this bot" },
 ];

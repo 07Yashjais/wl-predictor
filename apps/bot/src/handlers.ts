@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@wl/db";
-import { HttpError, PnrNotFoundError, PredictionLogger, predictionInput, ProviderError, redeemTelegramLinkToken, type PnrLookup, type TrackingService } from "@wl/core";
+import { deleteAccount, HttpError, PnrNotFoundError, PredictionLogger, predictionInput, ProviderError, redeemTelegramLinkToken, type PnrLookup, type TrackingService } from "@wl/core";
 import { predict } from "@wl/predictor";
 import { formatDate, formatPnrReply, formatTrackList, journeyLine, pct, trainLabel } from "./format.js";
 
@@ -125,6 +125,26 @@ export class BotHandlers {
     const t = tracks[n - 1];
     await this.deps.tracking.stopTrack(user.id, t.id);
     return { text: `Stopped tracking ${trainLabel(t)} on ${formatDate(t.travelDate.toISOString().slice(0, 10))}. Its PNR has been erased.` };
+  }
+
+  /** /deletedata asks first; /deletedata confirm erases the account and everything tied to it. */
+  async deleteData(telegramId: string, arg: string): Promise<Reply> {
+    const user = await this.deps.prisma.user.findUnique({ where: { telegramId } });
+    if (!user) return { text: "I don't have any data stored for you." };
+    const hasWebsiteAccount = !!(user.googleSub || user.email);
+
+    if (arg.trim().toLowerCase() !== "confirm") {
+      return {
+        text: [
+          "⚠️ This permanently deletes everything I have about you: your tracked tickets, their history and your alert settings.",
+          ...(hasWebsiteAccount ? ["Your website account is linked to this chat, so it will be deleted too and you'll be logged out there."] : []),
+          "",
+          "To go ahead, send /deletedata confirm",
+        ].join("\n"),
+      };
+    }
+    await deleteAccount(this.deps.prisma, user.id);
+    return { text: "✅ Everything has been deleted. You can start again any time by sending a PNR." };
   }
 
   async setAlerts(telegramId: string, arg: string): Promise<Reply> {

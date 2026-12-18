@@ -81,6 +81,7 @@ export const HELP = [
   "/stop <number> – stop tracking one",
   "/alerts on|off – turn Telegram alerts on or off",
   "To get alerts for tickets you track on the website, press “Connect Telegram” on its My trips page.",
+  "/deletedata – delete everything I have stored about you",
   "/help – this message",
   "",
   "Your PNR is never stored in readable form, and passenger names are never saved.",
