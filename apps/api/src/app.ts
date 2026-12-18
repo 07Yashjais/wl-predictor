@@ -14,6 +14,7 @@ import { z } from "zod";
 import { prisma as defaultPrisma, type PrismaClient } from "@wl/db";
 import {
   LogNotifier,
+  PredictionLogger,
   MemoryCache,
   MockPnrProvider,
   PnrLookup,
@@ -62,11 +63,13 @@ export async function buildApp(deps: AppDeps = {}) {
     status: "ok" as const,
   }));
 
-  await app.register(predictRoutes);
-  const lookup = new PnrLookup(deps.provider ?? new MockPnrProvider(), deps.cache ?? new MemoryCache());
-  await app.register(pnrRoutes, { lookup });
-
   const prisma = deps.prisma ?? defaultPrisma;
+  const predictions = new PredictionLogger(prisma, (msg, err) => app.log.error({ err }, msg));
+  app.addHook("onClose", () => predictions.idle());
+  await app.register(predictRoutes, { predictions });
+  const lookup = new PnrLookup(deps.provider ?? new MockPnrProvider(), deps.cache ?? new MemoryCache());
+  await app.register(pnrRoutes, { lookup, predictions });
+
   const tracking = new TrackingService({
     prisma,
     lookup,
