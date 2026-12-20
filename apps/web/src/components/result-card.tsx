@@ -1,6 +1,7 @@
 import { CircleAlertIcon, CircleCheckIcon, CircleXIcon } from "lucide-react";
 import type { PredictResponse } from "@/lib/api";
 import { pct, verdict, type Verdict } from "@/lib/format";
+import { ShareButton } from "./share-button";
 import { ProbabilityRing } from "./probability-ring";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +40,10 @@ export function PredictionResult({ prediction, title }: { prediction: PredictRes
 
       <RangeMeter probability={probability} range={range} />
       {reasons.length > 0 && <Reasons reasons={reasons} />}
+
+      <div className="flex justify-end">
+        <ShareButton text={`My waitlisted ticket has about a ${pct(probability)} chance of confirming (${v.label}). Check yours:`} />
+      </div>
 
       <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
         An estimate from past patterns, not a guarantee. Model {prediction.modelVersion}.
