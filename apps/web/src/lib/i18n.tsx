@@ -63,3 +63,8 @@ export const useT = () => useContext(Ctx).t;
 export function T({ children }: { children: string }) {
   return <>{useT()(children)}</>;
 }
+
+/** Picks a pre-translated block of content (for long text with inline links, where string keys don't fit). */
+export function Localized({ en, hi }: { en: React.ReactNode; hi: React.ReactNode }) {
+  return <>{useI18n().lang === "hi" ? hi : en}</>;
+}
