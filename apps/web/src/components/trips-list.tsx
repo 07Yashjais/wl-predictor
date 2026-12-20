@@ -10,6 +10,7 @@ import {
 } from "@/lib/api";
 import { formatDate, verdict } from "@/lib/format";
 import { fullTime } from "@/lib/history";
+import { T, useT } from "@/lib/i18n";
 import { GoogleLoginLink } from "./auth-bar";
 import { DeleteAccount } from "./delete-account";
 import { FeedbackPrompt } from "./feedback-prompt";
@@ -27,6 +28,7 @@ type State =
 const errorText = (err: unknown) => (err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
 
 export function TripsList() {
+  const t = useT();
   const [state, setState] = useState<State>({ kind: "loading" });
 
   async function load() {
@@ -46,7 +48,7 @@ export function TripsList() {
   if (state.kind === "loading")
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <LoaderCircleIcon className="size-4 animate-spin" aria-hidden /> Loading your trips…
+        <LoaderCircleIcon className="size-4 animate-spin" aria-hidden /> <T>Loading your trips…</T>
       </p>
     );
 
@@ -54,14 +56,14 @@ export function TripsList() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Log in to see your trips</CardTitle>
-          <CardDescription>Your tracked tickets are saved to your account.</CardDescription>
+          <CardTitle><T>Log in to see your trips</T></CardTitle>
+          <CardDescription><T>Your tracked tickets are saved to your account.</T></CardDescription>
         </CardHeader>
         <CardContent>
           {state.canLogin ? (
             <GoogleLoginLink className="h-10 w-full" />
           ) : (
-            <p className="text-sm text-muted-foreground">Login isn&apos;t available right now. Please try again later.</p>
+            <p className="text-sm text-muted-foreground"><T>Login isn't available right now. Please try again later.</T></p>
           )}
         </CardContent>
       </Card>
@@ -72,7 +74,7 @@ export function TripsList() {
       <div role="alert" className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
         <p>{state.message}</p>
         <Button variant="outline" size="sm" onClick={() => { setState({ kind: "loading" }); load(); }}>
-          Try again
+          <T>Try again</T>
         </Button>
       </div>
     );
@@ -86,10 +88,10 @@ export function TripsList() {
         <TelegramCard initiallyLinked={state.telegramLinked} />
         <div className="space-y-3 rounded-lg border p-6 text-center">
           <TrainFrontIcon className="mx-auto size-8 text-muted-foreground" aria-hidden />
-          <p className="font-medium">No tracked tickets yet</p>
-          <p className="text-sm text-muted-foreground">Check a waitlisted PNR and choose “Track this ticket”.</p>
+          <p className="font-medium"><T>No tracked tickets yet</T></p>
+          <p className="text-sm text-muted-foreground"><T>Check a waitlisted PNR and choose “Track this ticket”.</T></p>
           <Link href="/" className={buttonVariants({ className: "h-10" })}>
-            Check a PNR
+            <T>Check a PNR</T>
           </Link>
         </div>
         <DeleteAccount />
@@ -108,10 +110,10 @@ export function TripsList() {
       <TelegramCard initiallyLinked={state.telegramLinked} />
       <section className="space-y-3" aria-labelledby="active-heading">
         <h2 id="active-heading" className="text-sm font-medium text-muted-foreground">
-          Tracking now ({active.length})
+          {t(`Tracking now (${active.length})`)}
         </h2>
         {active.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nothing is being tracked right now.</p>
+          <p className="text-sm text-muted-foreground"><T>Nothing is being tracked right now.</T></p>
         ) : (
           active.map((t) => <TripCard key={t.id} track={t} onStopped={onStopped} />)
         )}
@@ -119,7 +121,7 @@ export function TripsList() {
       {ended.length > 0 && (
         <section className="space-y-3" aria-labelledby="ended-heading">
           <h2 id="ended-heading" className="text-sm font-medium text-muted-foreground">
-            Finished ({ended.length})
+            {t(`Finished (${ended.length})`)}
           </h2>
           {ended.map((t) => <TripCard key={t.id} track={t} onStopped={onStopped} />)}
         </section>
@@ -130,6 +132,7 @@ export function TripsList() {
 }
 
 function TripCard({ track: t, onStopped }: { track: Track; onStopped: (id: string) => void }) {
+  const tr = useT();
   const [open, setOpen] = useState(false);
   const [history, setHistory] = useState<Snapshot[] | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -180,25 +183,25 @@ function TripCard({ track: t, onStopped }: { track: Track; onStopped: (id: strin
       <CardContent className="space-y-4">
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div>
-            <dt className="text-muted-foreground">Status now</dt>
-            <dd className="text-lg font-semibold tabular-nums">{t.currentStatus ?? "Not checked yet"}</dd>
+            <dt className="text-muted-foreground">{tr("Status now")}</dt>
+            <dd className="text-lg font-semibold tabular-nums">{t.currentStatus ?? tr("Not checked yet")}</dd>
             {t.originalWlPosition != null && (
               <dd className="text-xs text-muted-foreground tabular-nums">
-                Started at {t.wlType ?? "WL"} {t.originalWlPosition}
+                {tr(`Started at ${t.wlType ?? "WL"} ${t.originalWlPosition}`)}
               </dd>
             )}
           </div>
           <div>
-            <dt className="text-muted-foreground">Chance of confirming</dt>
+            <dt className="text-muted-foreground">{tr("Chance of confirming")}</dt>
             {confirmed ? (
-              <dd className="flex items-center gap-1.5 text-lg font-semibold">{TONE_ICON.good} Confirmed</dd>
+              <dd className="flex items-center gap-1.5 text-lg font-semibold">{TONE_ICON.good} {tr("Confirmed")}</dd>
             ) : v && t.lastProbability != null ? (
               <>
                 <dd>
                   <ChanceGauge probability={t.lastProbability} tone={v.tone} />
                 </dd>
                 <dd className="flex items-center justify-center gap-1 text-xs font-medium">
-                  {TONE_ICON[v.tone]} {v.label}
+                  {TONE_ICON[v.tone]} {tr(v.label)}
                 </dd>
               </>
             ) : (
@@ -210,13 +213,13 @@ function TripCard({ track: t, onStopped }: { track: Track; onStopped: (id: strin
         <p className="text-xs text-muted-foreground">
           {t.active
             ? t.lastPolledAt
-              ? `Last checked ${fullTime(Date.parse(t.lastPolledAt))} IST`
-              : "Waiting for the first check"
+              ? tr(`Last checked ${fullTime(Date.parse(t.lastPolledAt))} IST`)
+              : tr("Waiting for the first check")
             : confirmed
-              ? "Your ticket is confirmed, so tracking has ended."
+              ? tr("Your ticket is confirmed, so tracking has ended.")
               : t.chartPrepared
-                ? "Chart prepared: this status is final."
-                : "Tracking stopped."}
+                ? tr("Chart prepared: this status is final.")
+                : tr("Tracking stopped.")}
         </p>
 
         <FeedbackPrompt track={t} />
@@ -224,21 +227,21 @@ function TripCard({ track: t, onStopped }: { track: Track; onStopped: (id: strin
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={toggleHistory} aria-expanded={open}>
             <ChevronDownIcon className={open ? "rotate-180 transition-transform" : "transition-transform"} />
-            {open ? "Hide history" : "Show history"}
+            {tr(open ? "Hide history" : "Show history")}
           </Button>
           {t.active &&
             (confirmStop ? (
               <>
                 <Button variant="destructive" size="sm" onClick={onStop} disabled={stopping}>
-                  {stopping && <LoaderCircleIcon className="animate-spin" aria-hidden />} Yes, stop tracking
+                  {stopping && <LoaderCircleIcon className="animate-spin" aria-hidden />} {tr("Yes, stop tracking")}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => setConfirmStop(false)} disabled={stopping}>
-                  Cancel
+                  {tr("Cancel")}
                 </Button>
               </>
             ) : (
               <Button variant="ghost" size="sm" onClick={() => setConfirmStop(true)}>
-                Stop tracking
+                {tr("Stop tracking")}
               </Button>
             ))}
         </div>
@@ -256,7 +259,7 @@ function TripCard({ track: t, onStopped }: { track: Track; onStopped: (id: strin
               </p>
             ) : history == null ? (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <LoaderCircleIcon className="size-4 animate-spin" aria-hidden /> Loading history…
+                <LoaderCircleIcon className="size-4 animate-spin" aria-hidden /> {tr("Loading history…")}
               </p>
             ) : (
               <WlHistoryChart snapshots={history} />

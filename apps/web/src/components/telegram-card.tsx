@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { BellRingIcon, CheckCircle2Icon, LoaderCircleIcon, SendIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { T, useT } from "@/lib/i18n";
 import { ApiError, getMe, startTelegramLink, telegramEnabled, unlinkTelegram } from "@/lib/api";
 
 type State =
@@ -21,6 +22,7 @@ const errorText = (err: unknown) => (err instanceof ApiError ? err.message : "So
  * The user presses a link that opens the bot with a one-time code; this card then waits for the link to complete.
  */
 export function TelegramCard({ initiallyLinked }: { initiallyLinked: boolean }) {
+  const t = useT();
   const [state, setState] = useState<State>({ kind: initiallyLinked ? "linked" : "idle" });
   const [available, setAvailable] = useState<boolean | null>(null);
 
@@ -67,7 +69,7 @@ export function TelegramCard({ initiallyLinked }: { initiallyLinked: boolean }) 
   if (state.kind !== "linked" && !available) return null;
 
   return (
-    <section aria-label="Telegram alerts" className="rounded-lg border p-4">
+    <section aria-label={t("Telegram alerts")} className="rounded-lg border p-4">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 text-muted-foreground">
           {state.kind === "linked" ? <CheckCircle2Icon className="size-5" aria-hidden /> : <BellRingIcon className="size-5" aria-hidden />}
@@ -76,53 +78,53 @@ export function TelegramCard({ initiallyLinked }: { initiallyLinked: boolean }) 
           {state.kind === "linked" ? (
             <>
               <div>
-                <p className="font-medium">Telegram alerts are on</p>
+                <p className="font-medium"><T>Telegram alerts are on</T></p>
                 <p className="text-sm text-muted-foreground">
-                  When a tracked ticket moves, we message you in Telegram. Send /alerts off in the bot to pause them.
+                  <T>When a tracked ticket moves, we message you in Telegram. Send /alerts off in the bot to pause them.</T>
                 </p>
               </div>
               <Button variant="ghost" size="sm" onClick={disconnect}>
-                Disconnect Telegram
+                <T>Disconnect Telegram</T>
               </Button>
             </>
           ) : (
             <>
               <div>
-                <p className="font-medium">Get alerts on your phone</p>
+                <p className="font-medium"><T>Get alerts on your phone</T></p>
                 <p className="text-sm text-muted-foreground">
-                  Connect Telegram and we&apos;ll message you when a ticket you track here moves up, is confirmed or gets its chart.
+                  <T>Connect Telegram and we'll message you when a ticket you track here moves up, is confirmed or gets its chart.</T>
                 </p>
               </div>
 
               {(state.kind === "idle" || state.kind === "expired" || state.kind === "error") && (
                 <div className="space-y-2">
-                  {state.kind === "expired" && <p className="text-sm text-muted-foreground">That link expired. Create a new one.</p>}
+                  {state.kind === "expired" && <p className="text-sm text-muted-foreground"><T>That link expired. Create a new one.</T></p>}
                   {state.kind === "error" && (
                     <p role="alert" className="text-sm text-destructive">
                       {state.message}
                     </p>
                   )}
                   <Button className="h-10" onClick={connect}>
-                    <SendIcon aria-hidden /> Connect Telegram
+                    <SendIcon aria-hidden /> <T>Connect Telegram</T>
                   </Button>
                 </div>
               )}
 
               {state.kind === "creating" && (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <LoaderCircleIcon className="size-4 animate-spin" aria-hidden /> Creating your link…
+                  <LoaderCircleIcon className="size-4 animate-spin" aria-hidden /> <T>Creating your link…</T>
                 </p>
               )}
 
               {state.kind === "waiting" && (
                 <div className="space-y-2">
                   <a href={state.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ className: "h-10" })}>
-                    <SendIcon aria-hidden /> Open Telegram
+                    <SendIcon aria-hidden /> <T>Open Telegram</T>
                   </a>
                   <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <LoaderCircleIcon className="size-4 animate-spin" aria-hidden /> Press Start in the bot. This page updates by itself.
+                    <LoaderCircleIcon className="size-4 animate-spin" aria-hidden /> <T>Press Start in the bot. This page updates by itself.</T>
                   </p>
-                  <p className="text-xs text-muted-foreground">The link works once and expires in 10 minutes.</p>
+                  <p className="text-xs text-muted-foreground"><T>The link works once and expires in 10 minutes.</T></p>
                 </div>
               )}
             </>

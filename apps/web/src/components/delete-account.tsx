@@ -4,10 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { LoaderCircleIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { T, useT } from "@/lib/i18n";
 import { ApiError, deleteAccount } from "@/lib/api";
 
 /** "Delete my account": asks once more, then erases everything and returns to the home page. */
 export function DeleteAccount() {
+  const t = useT();
   const [step, setStep] = useState<"idle" | "confirm" | "deleting">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -26,24 +28,24 @@ export function DeleteAccount() {
   return (
     <section aria-labelledby="your-data-heading" className="space-y-3 border-t pt-6">
       <h2 id="your-data-heading" className="text-sm font-medium text-muted-foreground">
-        Your data
+        <T>Your data</T>
       </h2>
       <p className="text-sm text-muted-foreground">
-        You can erase your account and everything tied to it at any time. See the{" "}
+        <T>You can erase your account and everything tied to it at any time. See the</T>{" "}
         <Link href="/privacy" className="underline underline-offset-2">
-          privacy page
+          <T>privacy page</T>
         </Link>{" "}
-        for what we keep.
+        <T>for what we keep.</T>
       </p>
 
       {step === "idle" ? (
         <Button variant="outline" size="sm" onClick={() => setStep("confirm")}>
-          <Trash2Icon aria-hidden /> Delete my account
+          <Trash2Icon aria-hidden /> <T>Delete my account</T>
         </Button>
       ) : (
-        <div role="alertdialog" aria-label="Confirm account deletion" className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
+        <div role="alertdialog" aria-label={t("Confirm account deletion")} className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
           <p>
-            This permanently deletes your account, tracked tickets, history and alerts, and disconnects Telegram. It can&apos;t be undone.
+            <T>This permanently deletes your account, tracked tickets, history and alerts, and disconnects Telegram. It can't be undone.</T>
           </p>
           {error && (
             <p role="alert" className="text-destructive">
@@ -52,10 +54,10 @@ export function DeleteAccount() {
           )}
           <div className="flex gap-2">
             <Button variant="destructive" size="sm" disabled={step === "deleting"} onClick={erase}>
-              {step === "deleting" ? <LoaderCircleIcon className="animate-spin" aria-hidden /> : null} Yes, delete everything
+              {step === "deleting" ? <LoaderCircleIcon className="animate-spin" aria-hidden /> : null} <T>Yes, delete everything</T>
             </Button>
             <Button variant="ghost" size="sm" disabled={step === "deleting"} onClick={() => setStep("idle")}>
-              Cancel
+              <T>Cancel</T>
             </Button>
           </div>
         </div>

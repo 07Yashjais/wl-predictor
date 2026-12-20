@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { LoaderCircleIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { T, useT } from "@/lib/i18n";
 import { ApiError, sendFeedback, type Outcome, type OutcomeResult, type Track } from "@/lib/api";
 
 const OPTIONS: { result: OutcomeResult; label: string }[] = [
@@ -21,6 +22,7 @@ const travelPassed = (travelDate: string) => travelDate.slice(0, 10) < new Date(
  * ticket's final result, which we use to check and improve the predictions.
  */
 export function FeedbackPrompt({ track: t }: { track: Track }) {
+  const tr = useT();
   const [outcome, setOutcome] = useState<Outcome | null>(t.outcome);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState<OutcomeResult | null>(null);
@@ -44,28 +46,28 @@ export function FeedbackPrompt({ track: t }: { track: Track }) {
   if (outcome?.source === "USER" && !editing)
     return (
       <p className="text-sm">
-        You told us: <strong>{LABEL[outcome.result]}</strong>. Thanks, it helps improve the predictions.{" "}
+        <T>You told us:</T> <strong>{tr(LABEL[outcome.result])}</strong>. <T>Thanks, it helps improve the predictions.</T>{" "}
         <button type="button" onClick={() => setEditing(true)} className="underline underline-offset-2">
-          Change
+          <T>Change</T>
         </button>
       </p>
     );
 
   return (
-    <div role="group" aria-label="How did your ticket turn out?" className="space-y-2 rounded-lg border p-3">
+    <div role="group" aria-label={tr("How did your ticket turn out?")} className="space-y-2 rounded-lg border p-3">
       <div>
-        <p className="text-sm font-medium">Did your ticket confirm?</p>
-        <p className="text-xs text-muted-foreground">Optional. Your answer helps us check and improve our predictions.</p>
+        <p className="text-sm font-medium"><T>Did your ticket confirm?</T></p>
+        <p className="text-xs text-muted-foreground"><T>Optional. Your answer helps us check and improve our predictions.</T></p>
       </div>
       <div className="flex flex-wrap gap-2">
         {OPTIONS.map((o) => (
           <Button key={o.result} variant="outline" size="sm" disabled={saving !== null} onClick={() => answer(o.result)}>
-            {saving === o.result && <LoaderCircleIcon className="animate-spin" aria-hidden />} {o.label}
+            {saving === o.result && <LoaderCircleIcon className="animate-spin" aria-hidden />} {tr(o.label)}
           </Button>
         ))}
         {editing && (
           <Button variant="ghost" size="sm" disabled={saving !== null} onClick={() => setEditing(false)}>
-            Cancel
+            <T>Cancel</T>
           </Button>
         )}
       </div>
