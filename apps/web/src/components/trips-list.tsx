@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BellRingIcon, ChevronDownIcon, LoaderCircleIcon, LockIcon, TrainFrontIcon } from "lucide-react";
+import { ChevronDownIcon, LoaderCircleIcon, TrainFrontIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -14,7 +14,6 @@ import { GoogleLoginLink } from "./auth-bar";
 import { DeleteAccount } from "./delete-account";
 import { FeedbackPrompt } from "./feedback-prompt";
 import { TelegramCard } from "./telegram-card";
-import { ProbabilityRing } from "./probability-ring";
 import { TONE_ICON } from "./result-card";
 import { WlHistoryChart } from "./wl-history-chart";
 
@@ -45,26 +44,21 @@ export function TripsList() {
 
   if (state.kind === "loading")
     return (
-      <div className="space-y-4" role="status" aria-label="Loading your trips">
-        <div className="skeleton h-24 rounded-2xl" />
-        <div className="skeleton h-44 rounded-2xl" />
-        <div className="skeleton h-44 rounded-2xl" />
-      </div>
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <LoaderCircleIcon className="size-4 animate-spin" aria-hidden /> Loading your trips…
+      </p>
     );
 
   if (state.kind === "logged-out")
     return (
-      <Card className="rounded-2xl text-center shadow-card">
-        <CardHeader className="items-center">
-          <span className="mb-2 grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
-            <LockIcon className="size-6" aria-hidden />
-          </span>
-          <CardTitle className="text-lg">Log in to see your trips</CardTitle>
-          <CardDescription>Your tracked tickets are saved to your account, so they follow you across devices.</CardDescription>
+      <Card>
+        <CardHeader>
+          <CardTitle>Log in to see your trips</CardTitle>
+          <CardDescription>Your tracked tickets are saved to your account.</CardDescription>
         </CardHeader>
         <CardContent>
           {state.canLogin ? (
-            <GoogleLoginLink className="h-11 w-full" />
+            <GoogleLoginLink className="h-10 w-full" />
           ) : (
             <p className="text-sm text-muted-foreground">Login isn&apos;t available right now. Please try again later.</p>
           )}
@@ -89,13 +83,11 @@ export function TripsList() {
     return (
       <div className="space-y-6">
         <TelegramCard initiallyLinked={state.telegramLinked} />
-        <div className="space-y-3 rounded-2xl border border-dashed bg-card p-8 text-center">
-          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
-            <TrainFrontIcon className="size-6" aria-hidden />
-          </span>
+        <div className="space-y-3 rounded-lg border p-6 text-center">
+          <TrainFrontIcon className="mx-auto size-8 text-muted-foreground" aria-hidden />
           <p className="font-medium">No tracked tickets yet</p>
           <p className="text-sm text-muted-foreground">Check a waitlisted PNR and choose “Track this ticket”.</p>
-          <Link href="/" className={buttonVariants({ className: "h-11 rounded-xl px-5" })}>
+          <Link href="/" className={buttonVariants({ className: "h-10" })}>
             Check a PNR
           </Link>
         </div>
@@ -112,7 +104,6 @@ export function TripsList() {
 
   return (
     <div className="space-y-8">
-      <Summary tracks={state.tracks} />
       <TelegramCard initiallyLinked={state.telegramLinked} />
       <section className="space-y-3" aria-labelledby="active-heading">
         <h2 id="active-heading" className="text-sm font-medium text-muted-foreground">
@@ -133,26 +124,6 @@ export function TripsList() {
         </section>
       )}
       <DeleteAccount />
-    </div>
-  );
-}
-
-function Summary({ tracks }: { tracks: Track[] }) {
-  const active = tracks.filter((t) => t.active).length;
-  const confirmed = tracks.filter((t) => t.currentStatus?.toUpperCase().startsWith("CNF")).length;
-  const stats = [
-    { label: "Tracking now", value: active, icon: <BellRingIcon className="size-4" aria-hidden /> },
-    { label: "Confirmed", value: confirmed, icon: TONE_ICON.good },
-    { label: "All tickets", value: tracks.length, icon: <TrainFrontIcon className="size-4" aria-hidden /> },
-  ];
-  return (
-    <div className="grid grid-cols-3 gap-3">
-      {stats.map((x) => (
-        <div key={x.label} className="rounded-2xl border bg-card p-3 shadow-card sm:p-4">
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">{x.icon}<span>{x.label}</span></p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums">{x.value}</p>
-        </div>
-      ))}
     </div>
   );
 }
@@ -196,7 +167,7 @@ function TripCard({ track: t, onStopped }: { track: Track; onStopped: (id: strin
   }
 
   return (
-    <Card className={"rounded-2xl shadow-card " + (t.active ? "" : "opacity-90")}>
+    <Card className={t.active ? undefined : "opacity-90"}>
       <CardHeader>
         <CardTitle>
           {t.trainNumber} {t.trainName}
@@ -206,29 +177,32 @@ function TripCard({ track: t, onStopped }: { track: Track; onStopped: (id: strin
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex items-center gap-4">
-          {!confirmed && v && t.lastProbability != null ? (
-            <ProbabilityRing probability={t.lastProbability} tone={v.tone} size={96} />
-          ) : (
-            <span className="grid size-24 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
-              {confirmed ? <span className="scale-[2.2]">{TONE_ICON.good}</span> : <span className="text-2xl">–</span>}
-            </span>
-          )}
-          <dl className="min-w-0 space-y-1 text-sm">
+        <dl className="grid grid-cols-2 gap-3 text-sm">
+          <div>
             <dt className="text-muted-foreground">Status now</dt>
-            <dd className="text-xl font-semibold tabular-nums">{t.currentStatus ?? "Not checked yet"}</dd>
+            <dd className="text-lg font-semibold tabular-nums">{t.currentStatus ?? "Not checked yet"}</dd>
             {t.originalWlPosition != null && (
               <dd className="text-xs text-muted-foreground tabular-nums">
                 Started at {t.wlType ?? "WL"} {t.originalWlPosition}
               </dd>
             )}
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Chance of confirming</dt>
             {confirmed ? (
-              <dd className="flex items-center gap-1.5 font-medium">{TONE_ICON.good} Confirmed</dd>
-            ) : v ? (
-              <dd className="flex items-center gap-1.5 text-xs font-medium">{TONE_ICON[v.tone]} {v.label}</dd>
-            ) : null}
-          </dl>
-        </div>
+              <dd className="flex items-center gap-1.5 text-lg font-semibold">{TONE_ICON.good} Confirmed</dd>
+            ) : v && t.lastProbability != null ? (
+              <>
+                <dd className="text-lg font-semibold tabular-nums">{pct(t.lastProbability)}</dd>
+                <dd className="flex items-center gap-1 text-xs">
+                  {TONE_ICON[v.tone]} {v.label}
+                </dd>
+              </>
+            ) : (
+              <dd className="text-lg font-semibold">–</dd>
+            )}
+          </div>
+        </dl>
 
         <p className="text-xs text-muted-foreground">
           {t.active
