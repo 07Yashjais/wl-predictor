@@ -221,3 +221,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Devanagari needs normal letter-spacing and a little more line height than the tight Latin headings. */
+html[lang="hi"] * {
+  letter-spacing: normal !important;
+}
+html[lang="hi"] :is(h1, h2, h3) {
+  line-height: 1.35;
+}
