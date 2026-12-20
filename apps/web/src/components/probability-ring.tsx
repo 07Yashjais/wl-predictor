@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/lib/i18n";
 import { pct, type Verdict } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +25,7 @@ export function ProbabilityRing({
   size?: number;
   className?: string;
 }) {
+  const t = useT();
   const stroke = 12;
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
@@ -45,7 +49,7 @@ export function ProbabilityRing({
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-4xl font-semibold leading-none tracking-tight tabular-nums">{pct(probability)}</span>
-        <span className="mt-1 text-[0.7rem] font-medium uppercase tracking-wide text-muted-foreground">chance</span>
+        <span className="mt-1 text-[0.7rem] font-medium uppercase tracking-wide text-muted-foreground">{t("chance")}</span>
       </div>
     </div>
   );

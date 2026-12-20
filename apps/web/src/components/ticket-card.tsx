@@ -1,5 +1,8 @@
+"use client";
+
 import { CalendarDaysIcon, TrainFrontIcon } from "lucide-react";
 import { formatDate } from "@/lib/format";
+import { T, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface TicketJourney {
@@ -18,12 +21,13 @@ export interface TicketJourney {
  * The header colours are fixed (not theme tokens) so it reads as a ticket in light and dark mode alike.
  */
 export function TicketCard({ journey: j, children, className }: { journey: TicketJourney; children: React.ReactNode; className?: string }) {
+  const t = useT();
   return (
     <article className={cn("animate-fade-up overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/10", className)}>
       <header className="bg-gradient-to-br from-[oklch(0.44_0.17_262)] to-[oklch(0.3_0.12_265)] p-5 text-white">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[0.7rem] font-medium uppercase tracking-wider text-white/70">Train</p>
+            <p className="text-[0.7rem] font-medium uppercase tracking-wider text-white/70"><T>Train</T></p>
             <h2 className="truncate text-lg font-semibold leading-snug">
               <span className="tabular-nums">{j.trainNumber}</span> {j.trainName}
             </h2>
@@ -44,12 +48,12 @@ export function TicketCard({ journey: j, children, className }: { journey: Ticke
         </div>
 
         <ul className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
-          <li className="rounded-full bg-white/15 px-2.5 py-1">Class {j.travelClass}</li>
-          <li className="rounded-full bg-white/15 px-2.5 py-1">{j.quota} quota</li>
+          <li className="rounded-full bg-white/15 px-2.5 py-1">{t(`Class ${j.travelClass}`)}</li>
+          <li className="rounded-full bg-white/15 px-2.5 py-1">{t(`${j.quota} quota`)}</li>
           {j.chartPrepared != null && (
             <li className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1">
               <span className={cn("size-1.5 rounded-full", j.chartPrepared ? "bg-emerald-300" : "bg-amber-300")} aria-hidden />
-              {j.chartPrepared ? "Chart prepared: final" : "Chart not prepared yet"}
+              {t(j.chartPrepared ? "Chart prepared: final" : "Chart not prepared yet")}
             </li>
           )}
         </ul>

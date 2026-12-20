@@ -1,8 +1,11 @@
+"use client";
+
 import { CircleAlertIcon, CircleCheckIcon, CircleXIcon } from "lucide-react";
 import type { PredictResponse } from "@/lib/api";
 import { pct, verdict, type Verdict } from "@/lib/format";
 import { ShareButton } from "./share-button";
 import { ProbabilityRing } from "./probability-ring";
+import { T, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export const TONE_ICON: Record<Verdict["tone"], React.ReactNode> = {
@@ -15,10 +18,11 @@ export const TONE_ICON: Record<Verdict["tone"], React.ReactNode> = {
 export function PredictionResult({ prediction, title }: { prediction: PredictResponse; title?: string }) {
   const { probability, range, reasons } = prediction;
   const v = verdict(probability);
+  const t = useT();
 
   return (
     <div className="space-y-6">
-      {title && <p className="text-sm font-medium text-muted-foreground">{title}</p>}
+      {title && <p className="text-sm font-medium text-muted-foreground">{t(title)}</p>}
 
       <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
         <ProbabilityRing probability={probability} tone={v.tone} />
@@ -32,9 +36,9 @@ export function PredictionResult({ prediction, title }: { prediction: PredictRes
             )}
           >
             {TONE_ICON[v.tone]}
-            {v.label}
+            {t(v.label)}
           </p>
-          <p className="max-w-sm text-sm text-muted-foreground">{v.hint}</p>
+          <p className="max-w-sm text-sm text-muted-foreground">{t(v.hint)}</p>
         </div>
       </div>
 
@@ -46,13 +50,14 @@ export function PredictionResult({ prediction, title }: { prediction: PredictRes
       </div>
 
       <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-        An estimate from past patterns, not a guarantee. Model {prediction.modelVersion}.
+        {t("An estimate from past patterns, not a guarantee.")} Model {prediction.modelVersion}.
       </p>
     </div>
   );
 }
 
 function RangeMeter({ probability, range: [lo, hi] }: { probability: number; range: [number, number] }) {
+  const t = useT();
   return (
     <div className="space-y-1.5">
       <div
@@ -72,7 +77,7 @@ function RangeMeter({ probability, range: [lo, hi] }: { probability: number; ran
       <div className="flex justify-between text-xs text-muted-foreground">
         <span>0%</span>
         <span>
-          Likely between {pct(lo)} and {pct(hi)}
+          {t(`Likely between ${pct(lo)} and ${pct(hi)}`)}
         </span>
         <span>100%</span>
       </div>
@@ -81,19 +86,20 @@ function RangeMeter({ probability, range: [lo, hi] }: { probability: number; ran
 }
 
 function Reasons({ reasons }: { reasons: PredictResponse["reasons"] }) {
+  const t = useT();
   const max = Math.max(...reasons.map((r) => Math.abs(r.impact)), 1);
   return (
     <div className="space-y-3">
-      <p className="text-sm font-medium">What&apos;s affecting your chance</p>
+      <p className="text-sm font-medium"><T>What's affecting your chance</T></p>
       <ul className="space-y-3">
         {reasons.map((r) => {
           const up = r.impact > 0;
           const width = `${(Math.abs(r.impact) / max) * 50}%`;
-          const value = `${up ? "+" : "−"}${Math.round(Math.abs(r.impact))} pts`;
+          const value = `${up ? "+" : "−"}${Math.round(Math.abs(r.impact))} ${t("pts")}`;
           return (
             <li key={r.label} className="space-y-1">
               <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span>{r.label}</span>
+                <span>{t(r.label)}</span>
                 <span className="shrink-0 text-muted-foreground">
                   {value} <span className="sr-only">{up ? "raises" : "lowers"} your chance</span>
                 </span>
@@ -110,7 +116,7 @@ function Reasons({ reasons }: { reasons: PredictResponse["reasons"] }) {
           );
         })}
       </ul>
-      <p className="text-xs text-muted-foreground">Points show how much each factor moves your chance up or down.</p>
+      <p className="text-xs text-muted-foreground"><T>Points show how much each factor moves your chance up or down.</T></p>
     </div>
   );
 }

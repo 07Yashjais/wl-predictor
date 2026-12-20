@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LogOutIcon, TicketIcon } from "lucide-react";
+import { T } from "@/lib/i18n";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getMe, googleEnabled, logout, type Me } from "@/lib/api";
@@ -36,11 +37,11 @@ export function GoogleLoginLink({ className, short }: { className?: string; shor
       <GoogleMark />
       {short ? (
         <>
-          <span className="hidden sm:inline">Continue with Google</span>
-          <span className="sm:hidden">Log in</span>
+          <span className="hidden sm:inline"><T>Continue with Google</T></span>
+          <span className="sm:hidden"><T>Log in</T></span>
         </>
       ) : (
-        "Continue with Google"
+        <T>Continue with Google</T>
       )}
     </a>
   );
@@ -86,8 +87,8 @@ export function AuthControls() {
       ) : me ? (
         <>
           <Link href="/trips" className={buttonVariants({ variant: "ghost", className: "h-9 px-2.5" })}>
-            <TicketIcon /> <span className="hidden sm:inline">My trips</span>
-            <span className="sr-only sm:hidden">My trips</span>
+            <TicketIcon /> <span className="hidden sm:inline"><T>My trips</T></span>
+            <span className="sr-only sm:hidden"><T>My trips</T></span>
           </Link>
           <span
             className="hidden size-8 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary sm:inline-flex"
@@ -97,8 +98,8 @@ export function AuthControls() {
             {(me.name ?? me.email ?? "?").trim().charAt(0).toUpperCase()}
           </span>
           <Button variant="outline" className="h-9 px-2.5" onClick={onLogout}>
-            <LogOutIcon /> <span className="hidden sm:inline">Log out</span>
-            <span className="sr-only sm:hidden">Log out</span>
+            <LogOutIcon /> <span className="hidden sm:inline"><T>Log out</T></span>
+            <span className="sr-only sm:hidden"><T>Log out</T></span>
           </Button>
         </>
       ) : canLogin ? (

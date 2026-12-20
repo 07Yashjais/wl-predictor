@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Geist } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
+import { I18nProvider } from "@/lib/i18n";
 import { SiteHeader } from "@/components/site-header";
 import { cn } from "@/lib/utils";
 
@@ -43,11 +44,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
+        <I18nProvider>
         <SiteHeader />
         <div id="main" className="flex-1">
           {children}
         </div>
         <SiteFooter />
+        </I18nProvider>
       </body>
     </html>
   );

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { AuthControls } from "./auth-bar";
+import { T } from "@/lib/i18n";
+import { LanguageToggle } from "./language-toggle";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -18,12 +20,13 @@ export function SiteHeader() {
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className="rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
-                {n.label}
+                <T>{n.label}</T>
               </Link>
             ))}
           </nav>
         </div>
         <div className="flex items-center gap-1.5">
+          <LanguageToggle />
           <ThemeToggle />
           <AuthControls />
         </div>
