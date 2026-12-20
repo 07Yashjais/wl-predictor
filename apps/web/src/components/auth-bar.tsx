@@ -23,23 +23,31 @@ function GoogleMark() {
   );
 }
 
-/** A normal link, not fetch: the browser has to follow the redirect to Google. */
-export function GoogleLoginLink({ className }: { className?: string }) {
+/** A normal link, not fetch: the browser has to follow the redirect to Google. `short` shows "Log in" on small screens. */
+export function GoogleLoginLink({ className, short }: { className?: string; short?: boolean }) {
   return (
     <a
       href="/api/auth/google"
       className={cn(
-        "inline-flex h-9 items-center justify-center gap-2 rounded-lg border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted",
+        "inline-flex h-9 items-center justify-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium shadow-xs transition-colors hover:bg-muted",
         className,
       )}
     >
-      <GoogleMark /> Continue with Google
+      <GoogleMark />
+      {short ? (
+        <>
+          <span className="hidden sm:inline">Continue with Google</span>
+          <span className="sm:hidden">Log in</span>
+        </>
+      ) : (
+        "Continue with Google"
+      )}
     </a>
   );
 }
 
-/** Login button or the signed-in user, plus a message after a failed or cancelled login. */
-export function AuthBar() {
+/** Login button or the signed-in user, plus a message after a failed or cancelled login. Lives in the site header. */
+export function AuthControls() {
   // undefined = still checking, null = logged out
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [notice, setNotice] = useState<string | null>(null);
@@ -73,33 +81,39 @@ export function AuthBar() {
 
   return (
     <>
-      <div className="flex min-h-9 items-center justify-between gap-3">
-        <Link href="/" className="text-sm font-semibold tracking-tight">
-          WL Predictor
-        </Link>
-        <div className="flex items-center gap-3">
-          {me && (
-            <Link href="/trips" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-              <TicketIcon /> My trips
-            </Link>
-          )}
-          {me === undefined ? null : me ? (
-            <>
-              <span className="hidden max-w-44 truncate text-sm text-muted-foreground sm:inline" title={me.email ?? undefined}>
-                {me.name ?? me.email}
-              </span>
-              <Button variant="outline" size="sm" onClick={onLogout}>
-                <LogOutIcon /> Log out
-              </Button>
-            </>
-          ) : canLogin ? (
-            <GoogleLoginLink />
-          ) : null}
-        </div>
-      </div>
+      {me === undefined ? (
+        <span className="skeleton h-9 w-24 rounded-lg" aria-hidden />
+      ) : me ? (
+        <>
+          <Link href="/trips" className={buttonVariants({ variant: "ghost", className: "h-9 px-2.5" })}>
+            <TicketIcon /> <span className="hidden sm:inline">My trips</span>
+            <span className="sr-only sm:hidden">My trips</span>
+          </Link>
+          <span
+            className="hidden size-8 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary sm:inline-flex"
+            title={me.email ?? undefined}
+            aria-hidden
+          >
+            {(me.name ?? me.email ?? "?").trim().charAt(0).toUpperCase()}
+          </span>
+          <Button variant="outline" className="h-9 px-2.5" onClick={onLogout}>
+            <LogOutIcon /> <span className="hidden sm:inline">Log out</span>
+            <span className="sr-only sm:hidden">Log out</span>
+          </Button>
+        </>
+      ) : canLogin ? (
+        <GoogleLoginLink short />
+      ) : null}
+
       {notice && (
-        <p role="status" className="mt-2 rounded-lg border bg-muted/50 p-3 text-sm">
-          {notice}
+        <p
+          role="status"
+          className="animate-fade-up fixed inset-x-4 top-16 z-50 mx-auto flex max-w-md items-start justify-between gap-3 rounded-xl border bg-card p-3 text-sm shadow-card"
+        >
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} className="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Dismiss">
+            ✕
+          </button>
         </p>
       )}
     </>

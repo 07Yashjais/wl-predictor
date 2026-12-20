@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AuthBar } from "@/components/auth-bar";
-import { SiteFooter } from "@/components/site-footer";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -27,7 +25,6 @@ const List = ({ children }: { children: React.ReactNode }) => <ul className="lis
 export default function PrivacyPage() {
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-10">
-      <AuthBar />
       <article className="my-6 space-y-8 text-sm leading-6 text-foreground/90">
         <header className="space-y-2">
           <h1 className="text-3xl font-semibold tracking-tight">Privacy &amp; disclaimer</h1>
@@ -161,7 +158,6 @@ export default function PrivacyPage() {
           </p>
         </Section>
       </article>
-      <SiteFooter />
     </main>
   );
 }
