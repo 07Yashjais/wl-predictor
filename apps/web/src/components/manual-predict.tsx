@@ -87,14 +87,14 @@ export function ManualPredict() {
       <form onSubmit={onSubmit} noValidate className="grid grid-cols-2 gap-x-3 gap-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="trainNumber">Train number</Label>
-          <Input id="trainNumber" inputMode="numeric" maxLength={5} placeholder="12301" className="h-10"
+          <Input id="trainNumber" inputMode="numeric" maxLength={5} placeholder="12301" className="h-11 rounded-xl"
             value={form.trainNumber} onChange={(e) => setForm((f) => ({ ...f, trainNumber: e.target.value.replace(/\D/g, "") }))}
             {...a11y("trainNumber")} />
           {err("trainNumber")}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="travelDate">Travel date</Label>
-          <Input id="travelDate" type="date" min={todayIST()} className="h-10" value={form.travelDate} onChange={set("travelDate")} {...a11y("travelDate")} />
+          <Input id="travelDate" type="date" min={todayIST()} className="h-11 rounded-xl" value={form.travelDate} onChange={set("travelDate")} {...a11y("travelDate")} />
           {err("travelDate")}
         </div>
         <div className="space-y-1.5">
@@ -117,7 +117,7 @@ export function ManualPredict() {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="wlPosition">{form.wlType === "RAC" ? "RAC number" : "Waitlist number"}</Label>
-          <Input id="wlPosition" inputMode="numeric" maxLength={3} placeholder="e.g. 24" className="h-10"
+          <Input id="wlPosition" inputMode="numeric" maxLength={3} placeholder="e.g. 24" className="h-11 rounded-xl"
             value={form.wlPosition} onChange={(e) => setForm((f) => ({ ...f, wlPosition: e.target.value.replace(/\D/g, "") }))}
             {...a11y("wlPosition")} />
           {err("wlPosition")}
@@ -129,8 +129,8 @@ export function ManualPredict() {
           </NativeSelect>
         </div>
         <div className="flex items-end">
-          <Button type="submit" className="h-10 w-full" disabled={loading}>
-            {loading ? <LoaderCircleIcon className="animate-spin" aria-label="Predicting" /> : "Predict"}
+          <Button type="submit" className="h-11 w-full rounded-xl" disabled={loading}>
+            {loading ? <LoaderCircleIcon className="animate-spin" aria-label="Predicting" /> : "Check my chance →"}
           </Button>
         </div>
       </form>
@@ -141,7 +141,7 @@ export function ManualPredict() {
         </p>
       )}
       {result && (
-        <Card>
+        <Card className="rounded-2xl shadow-card animate-fade-up">
           <CardContent>
             <PredictionResult prediction={result} />
           </CardContent>
