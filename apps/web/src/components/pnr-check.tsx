@@ -2,16 +2,17 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BellIcon, CircleCheckIcon, LoaderCircleIcon } from "lucide-react";
+import { ArrowRightIcon, BellIcon, CircleAlertIcon, CircleCheckIcon, LoaderCircleIcon, LockIcon, SendIcon, TicketIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, checkPnr, getMe, googleEnabled, startTrack, type PnrCheckResponse } from "@/lib/api";
-import { formatDate, pct } from "@/lib/format";
+import { pct } from "@/lib/format";
 import { TELEGRAM_URL } from "@/lib/site";
 import { GoogleLoginLink } from "./auth-bar";
 import { PredictionResult } from "./result-card";
+import { StatusPill } from "./status-pill";
+import { TicketCard } from "./ticket-card";
 
 export function PnrCheck() {
   const [pnr, setPnr] = useState("");
@@ -35,79 +36,108 @@ export function PnrCheck() {
   }
 
   return (
-    <div className="space-y-4">
-      <form onSubmit={onSubmit} className="space-y-2" noValidate>
-        <Label htmlFor="pnr">PNR number</Label>
-        <div className="flex gap-2">
-          <Input
-            id="pnr"
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="10-digit PNR"
-            maxLength={10}
-            value={pnr}
-            onChange={(e) => setPnr(e.target.value.replace(/\D/g, ""))}
-            aria-invalid={!!error || undefined}
-            aria-describedby="pnr-help"
-            className="h-10 text-lg tracking-widest"
-          />
-          <Button type="submit" className="h-10 px-5" disabled={loading}>
-            {loading ? <LoaderCircleIcon className="animate-spin" aria-label="Checking" /> : "Check"}
+    <div className="space-y-5">
+      <form onSubmit={onSubmit} className="space-y-3" noValidate>
+        <Label htmlFor="pnr" className="text-sm font-medium">
+          Your 10-digit PNR
+        </Label>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <TicketIcon className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input
+              id="pnr"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="e.g. 8830983922"
+              maxLength={10}
+              value={pnr}
+              onChange={(e) => setPnr(e.target.value.replace(/\D/g, ""))}
+              aria-invalid={!!error || undefined}
+              aria-describedby="pnr-help"
+              className="h-12 rounded-xl bg-background pl-11 text-lg tracking-[0.2em] tabular-nums"
+            />
+          </div>
+          <Button type="submit" className="h-12 rounded-xl px-6 text-base" disabled={loading}>
+            {loading ? (
+              <>
+                <LoaderCircleIcon className="animate-spin" aria-hidden /> Checking…
+              </>
+            ) : (
+              <>
+                Check my chance <ArrowRightIcon aria-hidden />
+              </>
+            )}
           </Button>
         </div>
-        <p id="pnr-help" className="text-xs text-muted-foreground">
+        <p id="pnr-help" className="flex items-start gap-1.5 text-xs text-muted-foreground">
+          <LockIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           Find it at the top left of your ticket or in the booking SMS. We never store it in readable form.
         </p>
       </form>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-          {error}
+        <p role="alert" className="animate-fade-up flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden /> {error}
         </p>
       )}
 
+      {loading && <ResultSkeleton />}
       {result && <PnrResult key={result.pnr} pnr={result.pnr} data={result.data} />}
     </div>
   );
 }
 
-function PnrResult({ pnr, data }: { pnr: string; data: PnrCheckResponse }) {
+/** Placeholder with the shape of the result, so the page doesn't jump when it arrives. */
+function ResultSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-2xl ring-1 ring-foreground/10" aria-hidden>
+      <div className="skeleton h-36" />
+      <div className="space-y-4 p-5">
+        <div className="skeleton h-9 w-2/3 rounded-lg" />
+        <div className="flex items-center gap-5">
+          <div className="skeleton size-[132px] rounded-full" />
+          <div className="flex-1 space-y-2">
+            <div className="skeleton h-7 w-40 rounded-full" />
+            <div className="skeleton h-4 w-full rounded" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PnrResult({ pnr, data }: { pnr: string; data: PnrCheckResponse }) {
   const { journey: j, passengers } = data;
   // A ticket moves as one: explain the first waitlisted (or RAC) passenger, like the tracker does.
   const lead = passengers.find((p) => p.status.kind === "WL") ?? passengers.find((p) => p.prediction);
   const allConfirmed = passengers.every((p) => p.status.kind === "CNF");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          {j.trainNumber} {j.trainName}
-        </CardTitle>
-        <CardDescription>
-          {formatDate(j.travelDate)} · {j.from} → {j.to} · {j.travelClass} · {j.quota} quota
-          <br />
-          {j.chartPrepared ? "Chart prepared: this status is final." : "Chart not prepared yet."}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <ul className="divide-y rounded-lg border text-sm">
+    <TicketCard journey={{ ...j, travelDate: j.travelDate }}>
+      <section aria-label="Passengers" className="space-y-2">
+        <h3 className="text-sm font-medium text-muted-foreground">Passengers</h3>
+        <ul className="divide-y rounded-xl border text-sm">
           {passengers.map((p) => (
-            <li key={p.serial} className="flex items-center justify-between gap-3 px-3 py-2">
-              <span>Passenger {p.serial}</span>
-              <span className="font-medium">
-                {p.currentStatus}
-                {p.prediction && <span className="ml-2 font-normal text-muted-foreground">{pct(p.prediction.probability)}</span>}
+            <li key={p.serial} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+              <span className="text-muted-foreground">Passenger {p.serial}</span>
+              <span className="flex items-center gap-2">
+                {p.prediction && <span className="text-xs tabular-nums text-muted-foreground">{pct(p.prediction.probability)} chance</span>}
+                <StatusPill kind={p.status.kind} status={p.currentStatus} />
               </span>
             </li>
           ))}
         </ul>
+      </section>
 
-        {allConfirmed && <p className="text-sm">All passengers are confirmed. Have a good journey!</p>}
-        {lead?.prediction && <PredictionResult prediction={lead.prediction} title={`Passenger ${lead.serial} · ${lead.currentStatus}`} />}
+      {allConfirmed && (
+        <p className="flex items-center gap-2 rounded-xl bg-status-good/10 p-3.5 text-sm font-medium">
+          <CircleCheckIcon className="size-5 shrink-0 text-status-good" aria-hidden /> All passengers are confirmed. Have a good journey!
+        </p>
+      )}
+      {lead?.prediction && <PredictionResult prediction={lead.prediction} title={`Passenger ${lead.serial} · ${lead.currentStatus}`} />}
 
-        {!allConfirmed && !j.chartPrepared && <TrackActions pnr={pnr} />}
-      </CardContent>
-    </Card>
+      {!allConfirmed && !j.chartPrepared && <TrackActions pnr={pnr} />}
+    </TicketCard>
   );
 }
 
@@ -118,6 +148,21 @@ type TrackState =
   | { kind: "saving" }
   | { kind: "tracked" }
   | { kind: "error"; message: string };
+
+/** The "what next" box under a result: tinted so it reads as the call to action. */
+function NextStep({ children }: { children: React.ReactNode }) {
+  return (
+    <section aria-label="Track this ticket" className="space-y-3 rounded-xl border border-primary/15 bg-primary/[0.04] p-4">
+      <div>
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <BellIcon className="size-4 text-primary" aria-hidden /> Don&apos;t keep refreshing
+        </h3>
+        <p className="text-sm text-muted-foreground">We re-check this ticket for you and tell you when the waitlist moves.</p>
+      </div>
+      {children}
+    </section>
+  );
+}
 
 /** Track on the website when logged in; otherwise offer login, with Telegram as the alternative. */
 function TrackActions({ pnr }: { pnr: string }) {
@@ -146,31 +191,31 @@ function TrackActions({ pnr }: { pnr: string }) {
   }
 
   const telegram = (
-    <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", className: "h-10 w-full" })}>
-      <BellIcon /> Get alerts on Telegram when this changes
+    <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", className: "h-11 w-full rounded-xl bg-background" })}>
+      <SendIcon /> Get alerts on Telegram when this changes
     </a>
   );
 
-  if (state.kind === "checking") return telegram;
+  if (state.kind === "checking") return <NextStep>{telegram}</NextStep>;
 
   if (state.kind === "logged-out")
     return (
-      <div className="space-y-2">
+      <NextStep>
         {state.canLogin && (
           <>
-            <GoogleLoginLink className="h-10 w-full" />
+            <GoogleLoginLink className="h-11 w-full rounded-xl" />
             <p className="text-center text-xs text-muted-foreground">
               Log in to track this ticket here and see how the waitlist moves. Then check the PNR again.
             </p>
           </>
         )}
         {telegram}
-      </div>
+      </NextStep>
     );
 
   if (state.kind === "tracked")
     return (
-      <div role="status" className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+      <div role="status" className="animate-fade-up flex items-center justify-between gap-3 rounded-xl border border-status-good/30 bg-status-good/10 p-4 text-sm">
         <span className="flex items-center gap-2">
           <CircleCheckIcon className="size-4 text-status-good" aria-hidden /> Tracking started. We&apos;ll keep checking it.
         </span>
@@ -181,8 +226,8 @@ function TrackActions({ pnr }: { pnr: string }) {
     );
 
   return (
-    <div className="space-y-2">
-      <Button className="h-10 w-full" onClick={onTrack} disabled={state.kind === "saving"}>
+    <NextStep>
+      <Button className="h-11 w-full rounded-xl text-base" onClick={onTrack} disabled={state.kind === "saving"}>
         {state.kind === "saving" ? <LoaderCircleIcon className="animate-spin" aria-hidden /> : <BellIcon />} Track this ticket
       </Button>
       {state.kind === "error" && (
@@ -197,6 +242,6 @@ function TrackActions({ pnr }: { pnr: string }) {
         </Link>{" "}
         page.
       </p>
-    </div>
+    </NextStep>
   );
 }

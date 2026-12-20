@@ -1,6 +1,7 @@
 import { CircleAlertIcon, CircleCheckIcon, CircleXIcon } from "lucide-react";
 import type { PredictResponse } from "@/lib/api";
 import { pct, verdict, type Verdict } from "@/lib/format";
+import { ProbabilityRing } from "./probability-ring";
 import { cn } from "@/lib/utils";
 
 export const TONE_ICON: Record<Verdict["tone"], React.ReactNode> = {
@@ -9,31 +10,37 @@ export const TONE_ICON: Record<Verdict["tone"], React.ReactNode> = {
   critical: <CircleXIcon className="size-4 text-status-critical" aria-hidden />,
 };
 
-/** The chance as one big number, a plain-language verdict, the likely range, and what drives it. */
+/** The chance as a ring, a plain-language verdict, the likely range, and what drives it. */
 export function PredictionResult({ prediction, title }: { prediction: PredictResponse; title?: string }) {
   const { probability, range, reasons } = prediction;
   const v = verdict(probability);
 
   return (
-    <div className="space-y-5">
-      <div>
-        {title && <p className="mb-1 text-sm font-medium text-muted-foreground">{title}</p>}
-        <p className="text-6xl font-semibold tracking-tight">{pct(probability)}</p>
-        <p className="text-sm text-muted-foreground">chance of confirmation</p>
-      </div>
+    <div className="space-y-6">
+      {title && <p className="text-sm font-medium text-muted-foreground">{title}</p>}
 
-      <div className="space-y-1">
-        <p className="flex items-center gap-1.5 text-sm font-medium">
-          {TONE_ICON[v.tone]}
-          {v.label}
-        </p>
-        <p className="text-sm text-muted-foreground">{v.hint}</p>
+      <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+        <ProbabilityRing probability={probability} tone={v.tone} />
+        <div className="space-y-2 text-center sm:text-left">
+          <p
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold",
+              v.tone === "good" && "bg-status-good/12 text-[color-mix(in_oklch,var(--status-good),black_35%)] dark:text-status-good",
+              v.tone === "warning" && "bg-status-warning/18 text-[color-mix(in_oklch,var(--status-warning),black_55%)] dark:text-status-warning",
+              v.tone === "critical" && "bg-status-critical/12 text-[color-mix(in_oklch,var(--status-critical),black_25%)] dark:text-status-critical",
+            )}
+          >
+            {TONE_ICON[v.tone]}
+            {v.label}
+          </p>
+          <p className="max-w-sm text-sm text-muted-foreground">{v.hint}</p>
+        </div>
       </div>
 
       <RangeMeter probability={probability} range={range} />
       {reasons.length > 0 && <Reasons reasons={reasons} />}
 
-      <p className="text-xs text-muted-foreground">
+      <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
         An estimate from past patterns, not a guarantee. Model {prediction.modelVersion}.
       </p>
     </div>
