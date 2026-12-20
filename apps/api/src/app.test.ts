@@ -95,6 +95,19 @@ describe("API", () => {
   });
 });
 
+describe("PNR check rate limit", () => {
+  it("allows 10 checks per client, then answers 429, without affecting other clients", async () => {
+    const app = await newApp({ trustProxy: true });
+    const check = (ip: string) =>
+      app.inject({ method: "POST", url: "/pnr/check", payload: { pnr: "1234567895" }, headers: { "x-forwarded-for": ip } });
+    for (let i = 0; i < 10; i++) expect((await check("198.51.100.1")).statusCode).toBe(200);
+    const blocked = await check("198.51.100.1");
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.json().message).toMatch(/try again/i);
+    expect((await check("198.51.100.2")).statusCode).toBe(200);
+  });
+});
+
 describe("client IP behind a proxy", () => {
   /** Sends 101 requests as one client (limit is 100/minute), then one more as another client. */
   async function hammer(app: Awaited<ReturnType<typeof buildApp>>) {
