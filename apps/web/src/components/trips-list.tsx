@@ -8,12 +8,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import {
   ApiError, getMe, googleEnabled, listTracks, stopTrack, trackHistory, type Snapshot, type Track,
 } from "@/lib/api";
-import { formatDate, pct, verdict } from "@/lib/format";
+import { formatDate, verdict } from "@/lib/format";
 import { fullTime } from "@/lib/history";
 import { GoogleLoginLink } from "./auth-bar";
 import { DeleteAccount } from "./delete-account";
 import { FeedbackPrompt } from "./feedback-prompt";
 import { TelegramCard } from "./telegram-card";
+import { ChanceGauge } from "./chance-gauge";
 import { TONE_ICON } from "./result-card";
 import { WlHistoryChart } from "./wl-history-chart";
 
@@ -193,8 +194,10 @@ function TripCard({ track: t, onStopped }: { track: Track; onStopped: (id: strin
               <dd className="flex items-center gap-1.5 text-lg font-semibold">{TONE_ICON.good} Confirmed</dd>
             ) : v && t.lastProbability != null ? (
               <>
-                <dd className="text-lg font-semibold tabular-nums">{pct(t.lastProbability)}</dd>
-                <dd className="flex items-center gap-1 text-xs">
+                <dd>
+                  <ChanceGauge probability={t.lastProbability} tone={v.tone} />
+                </dd>
+                <dd className="flex items-center justify-center gap-1 text-xs font-medium">
                   {TONE_ICON[v.tone]} {v.label}
                 </dd>
               </>
