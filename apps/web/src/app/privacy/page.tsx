@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PrivacyHi } from "@/components/privacy-hi";
+import { List, Section } from "@/components/privacy-parts";
+import { Localized } from "@/lib/i18n";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -9,22 +12,8 @@ export const metadata: Metadata = {
 
 const UPDATED = "18 December 2026";
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+function PrivacyEn() {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="space-y-3 scroll-mt-6">
-      <h2 id={`${id}-h`} className="text-xl font-semibold tracking-tight">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-const List = ({ children }: { children: React.ReactNode }) => <ul className="list-disc space-y-1.5 pl-5">{children}</ul>;
-
-export default function PrivacyPage() {
-  return (
-    <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-10">
       <article className="my-6 space-y-8 text-sm leading-6 text-foreground/90">
         <header className="space-y-2">
           <h1 className="text-3xl font-semibold tracking-tight">Privacy &amp; disclaimer</h1>
@@ -158,6 +147,13 @@ export default function PrivacyPage() {
           </p>
         </Section>
       </article>
+  );
+}
+
+export default function PrivacyPage() {
+  return (
+    <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-10">
+      <Localized en={<PrivacyEn />} hi={<PrivacyHi />} />
     </main>
   );
 }
