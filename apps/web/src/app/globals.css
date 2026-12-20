@@ -5,6 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+    --color-saffron: var(--saffron);
+    --color-saffron-foreground: var(--saffron-foreground);
+    --color-brand: var(--brand);
     --color-viz-up: var(--viz-up);
     --color-viz-down: var(--viz-down);
     --color-status-good: var(--status-good);
@@ -53,92 +56,168 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    /* Railway blue + saffron on a cool paper background. Text is ink navy, never pure black. */
+    --background: oklch(0.985 0.004 255);
+    --foreground: oklch(0.21 0.035 262);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: oklch(0.21 0.035 262);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
-  /* Data viz: validated diverging pair (raises / lowers the chance) and fixed status colours. */
-  --viz-up: #257de0;
-  --series-1: #257de0; /* categorical slot 1: single-series charts */
-  --viz-down: #d9413e;
-  --status-good: #0aac23;
-  --status-warning: #fbb315;
-  --status-critical: #dc3c3d;
+    --popover-foreground: oklch(0.21 0.035 262);
+    --primary: oklch(0.46 0.17 262);
+    --primary-foreground: oklch(0.99 0.005 255);
+    --secondary: oklch(0.955 0.018 258);
+    --secondary-foreground: oklch(0.3 0.07 262);
+    --muted: oklch(0.96 0.01 258);
+    --muted-foreground: oklch(0.5 0.03 262);
+    --accent: oklch(0.95 0.025 258);
+    --accent-foreground: oklch(0.3 0.07 262);
+    --destructive: oklch(0.55 0.22 27);
+    --border: oklch(0.91 0.012 258);
+    --input: oklch(0.87 0.018 258);
+    --ring: oklch(0.55 0.17 262);
+    --chart-1: oklch(0.8 0.08 258);
+    --chart-2: oklch(0.65 0.14 258);
+    --chart-3: oklch(0.52 0.17 262);
+    --chart-4: oklch(0.42 0.15 262);
+    --chart-5: oklch(0.32 0.1 262);
+    --radius: 0.75rem;
+    --sidebar: oklch(0.985 0.004 255);
+    --sidebar-foreground: oklch(0.21 0.035 262);
+    --sidebar-primary: oklch(0.46 0.17 262);
+    --sidebar-primary-foreground: oklch(0.99 0.005 255);
+    --sidebar-accent: oklch(0.95 0.025 258);
+    --sidebar-accent-foreground: oklch(0.3 0.07 262);
+    --sidebar-border: oklch(0.91 0.012 258);
+    --sidebar-ring: oklch(0.55 0.17 262);
+    --brand: oklch(0.46 0.17 262);
+    --saffron: oklch(0.8 0.16 72);
+    --saffron-foreground: oklch(0.28 0.06 60);
+    /* Data viz: validated diverging pair (raises / lowers the chance) and fixed status colours. */
+    --viz-up: #257de0;
+    --series-1: #257de0; /* categorical slot 1: single-series charts */
+    --viz-down: #d9413e;
+    --status-good: #0aac23;
+    --status-warning: #fbb315;
+    --status-critical: #dc3c3d;
+    --shadow-card: 0 1px 2px oklch(0.3 0.08 262 / 0.06), 0 8px 24px -8px oklch(0.3 0.1 262 / 0.12);
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
-  --viz-up: #338ced;
-  --series-1: #338ced;
-  --viz-down: #e5534b;
+    --background: oklch(0.165 0.03 262);
+    --foreground: oklch(0.96 0.01 258);
+    --card: oklch(0.205 0.035 262);
+    --card-foreground: oklch(0.96 0.01 258);
+    --popover: oklch(0.225 0.035 262);
+    --popover-foreground: oklch(0.96 0.01 258);
+    --primary: oklch(0.72 0.14 258);
+    --primary-foreground: oklch(0.18 0.04 262);
+    --secondary: oklch(0.27 0.04 262);
+    --secondary-foreground: oklch(0.95 0.015 258);
+    --muted: oklch(0.255 0.035 262);
+    --muted-foreground: oklch(0.73 0.03 258);
+    --accent: oklch(0.29 0.045 262);
+    --accent-foreground: oklch(0.95 0.015 258);
+    --destructive: oklch(0.72 0.18 22);
+    --border: oklch(1 0 0 / 11%);
+    --input: oklch(1 0 0 / 16%);
+    --ring: oklch(0.65 0.15 258);
+    --chart-1: oklch(0.8 0.08 258);
+    --chart-2: oklch(0.68 0.13 258);
+    --chart-3: oklch(0.56 0.16 262);
+    --chart-4: oklch(0.46 0.15 262);
+    --chart-5: oklch(0.36 0.1 262);
+    --sidebar: oklch(0.205 0.035 262);
+    --sidebar-foreground: oklch(0.96 0.01 258);
+    --sidebar-primary: oklch(0.72 0.14 258);
+    --sidebar-primary-foreground: oklch(0.18 0.04 262);
+    --sidebar-accent: oklch(0.29 0.045 262);
+    --sidebar-accent-foreground: oklch(0.95 0.015 258);
+    --sidebar-border: oklch(1 0 0 / 11%);
+    --sidebar-ring: oklch(0.65 0.15 258);
+    --brand: oklch(0.72 0.14 258);
+    --saffron: oklch(0.82 0.15 75);
+    --saffron-foreground: oklch(0.25 0.05 60);
+    --viz-up: #338ced;
+    --series-1: #338ced;
+    --viz-down: #e5534b;
+    --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 24px -8px oklch(0 0 0 / 0.5);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
+  }
   body {
-    @apply bg-background text-foreground;
-    }
+    @apply bg-background text-foreground antialiased;
+  }
   html {
     @apply font-sans;
-    }
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 25%, transparent);
+  }
+}
+
+/* Soft blue and saffron glow behind the page header area. */
+.hero-glow {
+  background:
+    radial-gradient(60rem 28rem at 15% -10%, color-mix(in oklch, var(--primary) 16%, transparent), transparent 60%),
+    radial-gradient(40rem 22rem at 95% 0%, color-mix(in oklch, var(--saffron) 22%, transparent), transparent 60%);
+}
+
+/* A subtle dotted texture, like a ticket's printed grid. */
+.dots {
+  background-image: radial-gradient(color-mix(in oklch, var(--foreground) 9%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.shadow-card {
+  box-shadow: var(--shadow-card);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes ring-fill {
+  from {
+    stroke-dashoffset: var(--ring-circumference);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--muted) 25%, color-mix(in oklch, var(--muted), var(--background) 55%) 50%, var(--muted) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* Motion is decoration: switch it all off for people who ask for less. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
